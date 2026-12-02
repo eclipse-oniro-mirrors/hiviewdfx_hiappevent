@@ -16,11 +16,14 @@
 #include "appevent_store_init.h"
 #include <cstdint>
 #include <cstddef>
+#include "app_event_observer_mgr.h"
 #include "fuzz_cases.h"
 
 
 namespace {
 constexpr size_t MIN_FUZZ_DATA_SIZE = 2;
+constexpr uint64_t FUZZ_CLEAR_INTERVAL = 10000;
+uint64_t g_clearIterCnt = 0;
 
 using FuzzCaseFunc = void (*)(const uint8_t*, size_t);
 
@@ -42,6 +45,9 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::HiviewDFX::AppEventStoreInit::GetInstance(); // init db for all db-dependent cases
     if (data == nullptr || size < MIN_FUZZ_DATA_SIZE) {
         return 0;
+    }
+    if (++g_clearIterCnt % FUZZ_CLEAR_INTERVAL == 0) {
+        OHOS::HiviewDFX::AppEventObserverMgr::GetInstance().ClearModules();
     }
     uint8_t selector = data[0] % FUZZ_CASE_COUNT;
     data++;

@@ -60,6 +60,14 @@ void ApiStatsManager::AddRecord(ApiDescriptor descriptor, ApiMetric metric)
     aggregator_.Record(descriptor, metric);
 }
 
+#ifdef FUZZ_TEST
+void ApiStatsManager::ClearRecord()
+{
+    std::lock_guard<std::mutex> lock(mut_);
+    aggregator_.ClearRecord();
+}
+#endif
+
 void ApiStatsManager::ScheduleBackUpInner(ApiStatsAggregator& tmpAggregator)
 {
     if (!tmpAggregator.IsUpdatedAfterLastBackup()) {

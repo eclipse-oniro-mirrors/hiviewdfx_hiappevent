@@ -33,6 +33,9 @@ public:
     int RegisterProcessor(const std::string& name, std::shared_ptr<AppEventProcessor> processor);
     int UnregisterProcessor(const std::string& name);
     std::shared_ptr<AppEventProcessorProxy> CreateProcessorProxy(const std::string& name);
+#ifdef FUZZ_TEST
+    void ClearModules();
+#endif
 
 private:
     /* <module name, module handler> */

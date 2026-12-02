@@ -32,6 +32,9 @@ public:
     static ApiMetricProcessor& GetInstance();
 
     int ProcessApiMetric(const HiAppEvent::ApiInfo& apiInfo, const HiAppEvent::ApiMetric& metric);
+#ifdef FUZZ_TEST
+    void ClearApiStats();
+#endif
 
 private:
     ApiStatsManager apiStatsMgr_;
