@@ -52,7 +52,7 @@ ohos_shared_library("hiappevent_ani") {
 
 generate_static_abc("hiappevent") {
   base_url = "./ets"
-  files = [ "./ets/@ohos.hiviewdfx.hiAppEvent.ets" ]
+  files = [ "./ets/@ohos.hiviewdfx.hiAppEvent.ats" ]
   is_boot_abc = "True"
   device_dst_file = "/system/framework/hiappevent.abc"
 }

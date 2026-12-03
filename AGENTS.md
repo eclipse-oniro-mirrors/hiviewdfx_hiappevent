@@ -226,7 +226,7 @@ Facade 是 ABI 稳定的公开面与演进中的引擎内部之间唯一被允�
 | 改存储/清理阈值 | `cleaner/app_event_db_cleaner.cpp`（保留 1000/150）、`hiappevent_clean.cpp`（检查频度 1000）、`hiappevent_config.cpp`（300MB）、`observer/app_event_external_log_manager.cpp`（4MB/1500MB） | event-cache-model.md |
 | 改 api_stats 时序 | `stat/include/api_stats_timer.h`（备份 10s、上报 60s） | api-stats-model.md |
 | 新增 JS API | `frameworks/js/napi/`，在 `napi_hiappevent_init.cpp` 注册，更新 `libhiappevent.map`/`libhiappevent_napi.map` | event-observer-model.md |
-| 新增 ANI 能力 | `frameworks/ets/ani/hiappevent/`，`hiappevent_ani.cpp` 实现，`@ohos.hiviewdfx.hiAppEvent.ets` 暴露 | event-observer-model.md |
+| 新增 ANI 能力 | `frameworks/ets/ani/hiappevent/`，`hiappevent_ani.cpp` 实现，`@ohos.hiviewdfx.hiAppEvent.ats` 暴露 | event-observer-model.md |
 
 ## 修改前检查
 
