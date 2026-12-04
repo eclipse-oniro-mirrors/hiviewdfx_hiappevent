@@ -35,6 +35,9 @@ public:
     ApiStatsManager();
     ~ApiStatsManager();
     void AddRecord(ApiDescriptor descriptor, ApiMetric metric);
+#ifdef FUZZ_TEST
+    void ClearRecord();
+#endif
 
 private:
     void ScheduleBackUp();

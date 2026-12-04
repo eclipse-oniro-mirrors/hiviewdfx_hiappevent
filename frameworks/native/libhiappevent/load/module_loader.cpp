@@ -141,6 +141,14 @@ std::shared_ptr<AppEventProcessorProxy> ModuleLoader::CreateProcessorProxy(const
     }
     return std::make_shared<AppEventProcessorProxy>(name, processors_[name]);
 }
+
+#ifdef FUZZ_TEST
+void ModuleLoader::ClearModules()
+{
+    std::lock_guard<std::mutex> lock(moduleMutex_);
+    modules_.clear();
+}
+#endif
 } // namespace HiAppEvent
 } // namespace HiviewDFX
 } // namespace OHOS

@@ -49,6 +49,13 @@ int ApiMetricProcessor::ProcessApiMetric(const HiAppEvent::ApiInfo& apiInfo, con
     return ErrorCode::HIAPPEVENT_VERIFY_SUCCESSFUL;
 }
 
+#ifdef FUZZ_TEST
+void ApiMetricProcessor::ClearApiStats()
+{
+    apiStatsMgr_.ClearRecord();
+}
+#endif
+
 } // namespace HiAppEvent
 } // namespace HiviewDFX
 } // namespace OHOS

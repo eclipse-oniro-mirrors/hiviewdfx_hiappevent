@@ -62,6 +62,9 @@ public:
     int GetReportConfig(int64_t observerSeq, ReportConfig& config);
     void SubmitTaskToFFRTQueue(std::function<void()>&& task, const std::string& taskName);
     std::vector<std::shared_ptr<AppEventObserver>> GetObservers();
+#ifdef FUZZ_TEST
+    void ClearModules();
+#endif
 
 private:
     AppEventObserverMgr();

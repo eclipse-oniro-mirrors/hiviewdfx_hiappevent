@@ -608,6 +608,15 @@ int AppEventObserverMgr::UnregisterProcessor(const std::string& name)
     return moduleLoader_->UnregisterProcessor(name);
 }
 
+#ifdef FUZZ_TEST
+void AppEventObserverMgr::ClearModules()
+{
+    if (moduleLoader_ != nullptr) {
+        moduleLoader_->ClearModules();
+    }
+}
+#endif
+
 void AppEventObserverMgr::HandleEvents(std::vector<std::shared_ptr<AppEventPack>>& events)
 {
     InitWatchers();
