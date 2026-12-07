@@ -93,7 +93,7 @@ void AppEventWatcherImpl::InitTrigger(void (*callbackRef)(int, int, int64_t))
     context_->triggerContext->onTrigger = CJLambda::Create(callbackRef);
 }
 
-void AppEventWatcherImpl::InitHolder(std::shared_ptr<AppEventPackageHolderImpl> holder)
+void AppEventWatcherImpl::InitHolder(sptr<AppEventPackageHolderImpl> holder)
 {
     if (context_ == nullptr) {
         context_ = new(std::nothrow) WatcherContext();

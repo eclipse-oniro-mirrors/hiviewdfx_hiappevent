@@ -18,7 +18,6 @@
 
 #include <vector>
 #include <functional>
-#include <memory>
 
 #include "appevent_packageholder_impl.h"
 #include "app_event_watcher.h"
@@ -45,7 +44,7 @@ struct OnTriggerContext {
     int row = 0;
     int size = 0;
     std::function<void(int, int, int64_t)> onTrigger = nullptr;
-    std::shared_ptr<AppEventPackageHolderImpl> holder = nullptr;
+    sptr<AppEventPackageHolderImpl> holder = nullptr;
 };
 
 struct OnReceiveContext {
@@ -69,7 +68,7 @@ public:
         HiviewDFX::TriggerCondition cond);
     ~AppEventWatcherImpl() override;
     void InitTrigger(void (*callbackRef)(int, int, int64_t));
-    void InitHolder(std::shared_ptr<AppEventPackageHolderImpl> holder);
+    void InitHolder(sptr<AppEventPackageHolderImpl> holder);
     void InitReceiver(void (*callbackRef)(char*, CArrRetAppEventGroup));
     void OnEvents(const std::vector<std::shared_ptr<OHOS::HiviewDFX::AppEventPack>>& events) override;
     bool IsRealTimeEvent(std::shared_ptr<OHOS::HiviewDFX::AppEventPack> event) override;
