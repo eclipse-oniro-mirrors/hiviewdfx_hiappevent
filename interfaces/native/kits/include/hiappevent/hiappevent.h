@@ -919,9 +919,9 @@ typedef struct OH_HiAppEvent_ExternalLog {
     /** The log file path. */
     const char* filePath;
     /** The timestamp of the file generation in ms. */
-    long long generationTs;
+    int64_t generationTs;
     /** The file size in kb. */
-    long fileSize;
+    int64_t fileSize;
     /** The system event type. */
     OH_HiAppEvent_SysEvent event;
 } OH_HiAppEvent_ExternalLog;

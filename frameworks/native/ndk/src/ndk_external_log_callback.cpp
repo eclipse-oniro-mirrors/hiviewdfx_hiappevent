@@ -90,7 +90,7 @@ void NdkExternalLogCallback::OnCapacityReached(const std::vector<ExternalLogWrap
         filePaths[i][len] = '\0';
         logArr[i].filePath = filePaths[i];
         logArr[i].generationTs = info.generationTime;
-        logArr[i].fileSize = static_cast<long>(info.sizeInKb);
+        logArr[i].fileSize = info.sizeInKb;
         logArr[i].event = ConvertSysEvent(info.sysEvent);
     }
 
