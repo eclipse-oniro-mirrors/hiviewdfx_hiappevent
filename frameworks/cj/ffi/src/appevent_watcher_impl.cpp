@@ -93,7 +93,7 @@ void AppEventWatcherImpl::InitTrigger(void (*callbackRef)(int, int, int64_t))
     context_->triggerContext->onTrigger = CJLambda::Create(callbackRef);
 }
 
-void AppEventWatcherImpl::InitHolder(AppEventPackageHolderImpl* holder)
+void AppEventWatcherImpl::InitHolder(std::shared_ptr<AppEventPackageHolderImpl> holder)
 {
     if (context_ == nullptr) {
         context_ = new(std::nothrow) WatcherContext();
@@ -502,6 +502,10 @@ void AppEventWatcherImpl::OnTrigger(const HiviewDFX::TriggerCondition& triggerCo
 {
     if (context_ == nullptr || context_->triggerContext == nullptr) {
         LOGE("onTrigger context is null");
+        return;
+    }
+    if (context_->triggerContext->holder == nullptr) {
+        LOGE("onTrigger holder is null");
         return;
     }
     context_->triggerContext->row = triggerCond.row;
