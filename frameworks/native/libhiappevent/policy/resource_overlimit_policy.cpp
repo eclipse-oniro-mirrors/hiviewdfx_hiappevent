@@ -33,6 +33,7 @@ inline constexpr const char* const RAWHEAP = "/rawheap";
 constexpr const char* const APP_EVENT_DIR = "/eventConfig";
 constexpr int INVALID_PARAM = -1;
 constexpr size_t CAMEL_SNAKE_RESERVE_DIVISOR = 2;
+constexpr int32_t CONFIG_BOOL_ENUM_BOUNDARY = 1;
 
 /**
  * @brief Determines whether an underscore should be inserted before the uppercase
@@ -120,8 +121,8 @@ int SaveEventConfig(std::map<std::string, std::string>& configMap)
         configDir, {{"useRefinedLogFileName", refinedLogFileNameValue}}, false);
     configMap.erase("useRefinedLogFileName");
     if (ret == ErrorCode::HIAPPEVENT_VERIFY_SUCCESSFUL) {
-        AppEventStat::RecordConfigBoolStat("RESOURCE_OVERLIMIT", "useRefinedLogFileName",
-            refinedLogFileNameValue == "true");
+        AppEventStat::RecordConfigEnumStat("RESOURCE_OVERLIMIT", "useRefinedLogFileName",
+            refinedLogFileNameValue == "true" ? 1 : 0, CONFIG_BOOL_ENUM_BOUNDARY);
     }
     return ret;
 }

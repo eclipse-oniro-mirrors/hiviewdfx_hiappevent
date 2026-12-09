@@ -24,9 +24,6 @@ constexpr size_t MIN_FUZZ_DATA_SIZE = 1;
 constexpr int BOOL_VALUE_COUNT = 2;
 constexpr int API_TYPE_COUNT = 4;
 constexpr int BOUNDARY_MOD = 8;
-constexpr int BUCKET_COUNT = 20;
-constexpr int COUNT_MIN = 0;
-constexpr int COUNT_MAX = 100;
 constexpr size_t FUZZ_KEY_MAX_LEN = 32;
 constexpr size_t DEFAULT_STR_MAX_LEN = 64;
 constexpr size_t SECOND_DATA_INDEX = 1;
@@ -74,11 +71,8 @@ void FuzzApiCallScopedStat(const uint8_t* data, size_t size)
         static_cast<int32_t>(data[0] % BOUNDARY_MOD), ToApiType(data[0]));
     OHOS::HiviewDFX::AppEventStat::RecordApiBoolStat(a, a, data[0] % BOOL_VALUE_COUNT == 0,
         ToApiType(data[0]));
-    OHOS::HiviewDFX::AppEventStat::RecordApiCountStat(a, a, static_cast<int32_t>(data[0]),
-        {COUNT_MIN, COUNT_MAX, BUCKET_COUNT}, ToApiType(data[0]));
-    OHOS::HiviewDFX::AppEventStat::RecordConfigBoolStat(a, a, data[0] % BOOL_VALUE_COUNT == 0);
-    OHOS::HiviewDFX::AppEventStat::RecordConfigCountStat(a, a, static_cast<int32_t>(data[0]),
-        {COUNT_MIN, COUNT_MAX, BUCKET_COUNT});
+    OHOS::HiviewDFX::AppEventStat::RecordConfigEnumStat(a, a, static_cast<int32_t>(data[0]),
+        static_cast<int32_t>(data[0] % BOUNDARY_MOD));
     OHOS::HiviewDFX::RecordApiParamEnumStat(a, a, static_cast<int32_t>(data[0]),
         static_cast<int32_t>(data[0] % BOUNDARY_MOD), ToApiType(data[0]));
 }

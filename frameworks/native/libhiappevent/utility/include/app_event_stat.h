@@ -64,12 +64,6 @@ void RecordApiParamEnumStat(const std::string& apiName, const std::string& enumN
     int32_t boundary, ApiType apiType);
 
 namespace AppEventStat {
-struct CountBucket {
-    int32_t min;
-    int32_t max;
-    int32_t bucketCount;
-};
-
 constexpr int SUCCESS = 0;
 constexpr int FAILED = 1;
 
@@ -80,11 +74,8 @@ void RecordApiTimeStat(const std::string& apiName, uint64_t beginTime, ApiType a
 void RecordApiEnumStat(const std::string& apiName, const std::string& enumName, int32_t sample, int32_t boundary,
     ApiType apiType);
 void RecordApiBoolStat(const std::string& apiName, const std::string& boolName, bool sample, ApiType apiType);
-void RecordApiCountStat(const std::string& apiName, const std::string& countName, int32_t sample,
-    const CountBucket& bucket, ApiType apiType);
-void RecordConfigBoolStat(const std::string& configName, const std::string& itemName, bool sample);
-void RecordConfigCountStat(const std::string& configName, const std::string& itemName, int32_t sample,
-    const CountBucket& bucket);
+void RecordConfigEnumStat(const std::string& configName, const std::string& itemName, int32_t sample,
+    int32_t boundary);
 } // namespace AppEventStat
 } // namespace HiviewDFX
 } // namespace OHOS

@@ -37,6 +37,7 @@ namespace {
 constexpr const char* RAW_HEAP = "/rawheap";
 constexpr const char* APP_EVENT_DIR = "/eventConfig";
 constexpr const char* PAGE_SWITCH_CONFIG = "pageSwitchLogEnable";
+constexpr int32_t CONFIG_BOOL_ENUM_BOUNDARY = 1;
 constexpr const char* PUBLISH_ON_NEXT_LAUNCH_CONFIG = "publishOnNextLaunch";
 enum PageSwitchLogEnableCode : int {
     ADDRESS_SANITIZER_ENABLE = 0,
@@ -105,7 +106,8 @@ int EventPolicyUtils::ConfigPageSwitch(const std::string& eventName, std::map<st
     auto res = SaveEventConfig(configDir, curConf);
     if (res == ErrorCode::HIAPPEVENT_VERIFY_SUCCESSFUL) {
         SetPageSwitchStatus(GetCurSysPageSwitchStatus(configDir));
-        AppEventStat::RecordConfigBoolStat(eventName, PAGE_SWITCH_CONFIG, enableValue == "true");
+        AppEventStat::RecordConfigEnumStat(eventName, PAGE_SWITCH_CONFIG,
+            enableValue == "true" ? 1 : 0, CONFIG_BOOL_ENUM_BOUNDARY);
     }
     return res;
 }

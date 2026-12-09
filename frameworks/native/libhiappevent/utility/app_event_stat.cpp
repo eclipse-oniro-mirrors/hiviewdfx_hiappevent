@@ -248,28 +248,11 @@ void RecordApiBoolStat(const std::string& apiName, const std::string& boolName, 
 #endif
 }
 
-void RecordApiCountStat(const std::string& apiName, const std::string& countName, int32_t sample,
-    const CountBucket& bucket, ApiType apiType)
+void RecordConfigEnumStat(const std::string& configName, const std::string& itemName, int32_t sample,
+    int32_t boundary)
 {
 #ifdef ENABLE_API_METRICS
-    HISTOGRAM_CUSTOM_COUNTS("PerformanceAnalysisKit." + ApiTypeToString(apiType) + "." + apiName + "." + countName,
-        sample, bucket.min, bucket.max, bucket.bucketCount);
-#endif
-}
-
-void RecordConfigBoolStat(const std::string& configName, const std::string& itemName, bool sample)
-{
-#ifdef ENABLE_API_METRICS
-    HISTOGRAM_BOOLEAN("PerformanceAnalysisKit." + configName + "." + itemName, sample);
-#endif
-}
-
-void RecordConfigCountStat(const std::string& configName, const std::string& itemName, int32_t sample,
-    const CountBucket& bucket)
-{
-#ifdef ENABLE_API_METRICS
-    HISTOGRAM_CUSTOM_COUNTS("PerformanceAnalysisKit." + configName + "." + itemName, sample,
-        bucket.min, bucket.max, bucket.bucketCount);
+    HISTOGRAM_ENUMERATION("PerformanceAnalysisKit." + configName + "." + itemName, sample, boundary);
 #endif
 }
 } // namespace AppEventStat
