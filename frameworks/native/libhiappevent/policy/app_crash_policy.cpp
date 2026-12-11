@@ -49,29 +49,44 @@ struct crashConfig {
 };
 
 constexpr int32_t CUTOFF_SZ_BYTES_MIN = 0;
-constexpr int32_t CUTOFF_SZ_BYTES_BUCKET_COUNT = 20;
+constexpr int32_t CUTOFF_SZ_BYTES_SEGMENT_COUNT = 20;
+constexpr int32_t CUTOFF_SZ_BYTES_ENUM_BOUNDARY = CUTOFF_SZ_BYTES_SEGMENT_COUNT - 1;
+constexpr int32_t CONFIG_BOOL_ENUM_BOUNDARY = 1;
 constexpr const char* APP_CRASH_CONFIG_NAME = "APP_CRASH";
+
+int32_t GetCutoffSzBytesSegmentIndex(uint32_t value)
+{
+    constexpr int64_t span = static_cast<int64_t>(MAX_CUTOFF_SZ_BYTES) - CUTOFF_SZ_BYTES_MIN;
+    int64_t offset = static_cast<int64_t>(value) - CUTOFF_SZ_BYTES_MIN;
+    int64_t segmentIndex = offset * CUTOFF_SZ_BYTES_SEGMENT_COUNT / span;
+    if (segmentIndex > CUTOFF_SZ_BYTES_ENUM_BOUNDARY) {
+        return CUTOFF_SZ_BYTES_ENUM_BOUNDARY;
+    }
+    return static_cast<int32_t>(segmentIndex);
+}
 
 void RecordCrashConfigStat(uint8_t type, uint32_t value)
 {
-    const AppEventStat::CountBucket cutoffSzBytesBucket = {
-        CUTOFF_SZ_BYTES_MIN, static_cast<int32_t>(MAX_CUTOFF_SZ_BYTES), CUTOFF_SZ_BYTES_BUCKET_COUNT};
     switch (type) {
         case EXTEND_PC_LR_PRINTING:
-            AppEventStat::RecordConfigBoolStat(APP_CRASH_CONFIG_NAME, "extend_pc_lr_printing", value == 1);
+            AppEventStat::RecordConfigEnumStat(APP_CRASH_CONFIG_NAME, "extend_pc_lr_printing",
+                value == 1 ? 1 : 0, CONFIG_BOOL_ENUM_BOUNDARY);
             break;
         case LOG_FILE_CUTOFF_SZ_BYTES:
-            AppEventStat::RecordConfigCountStat(APP_CRASH_CONFIG_NAME, "log_file_cutoff_sz_bytes",
-                static_cast<int32_t>(value), cutoffSzBytesBucket);
+            AppEventStat::RecordConfigEnumStat(APP_CRASH_CONFIG_NAME, "log_file_cutoff_sz_bytes",
+                GetCutoffSzBytesSegmentIndex(value), CUTOFF_SZ_BYTES_ENUM_BOUNDARY);
             break;
         case SIMPLIFY_VMA_PRINTING:
-            AppEventStat::RecordConfigBoolStat(APP_CRASH_CONFIG_NAME, "simplify_vma_printing", value == 1);
+            AppEventStat::RecordConfigEnumStat(APP_CRASH_CONFIG_NAME, "simplify_vma_printing",
+                value == 1 ? 1 : 0, CONFIG_BOOL_ENUM_BOUNDARY);
             break;
         case MERGE_CPPCRASH_APP_LOG:
-            AppEventStat::RecordConfigBoolStat(APP_CRASH_CONFIG_NAME, "merge_cppcrash_app_log", value == 1);
+            AppEventStat::RecordConfigEnumStat(APP_CRASH_CONFIG_NAME, "merge_cppcrash_app_log",
+                value == 1 ? 1 : 0, CONFIG_BOOL_ENUM_BOUNDARY);
             break;
         case COLLECT_MINIDUMP:
-            AppEventStat::RecordConfigBoolStat(APP_CRASH_CONFIG_NAME, "collect_minidump", value == 1);
+            AppEventStat::RecordConfigEnumStat(APP_CRASH_CONFIG_NAME, "collect_minidump",
+                value == 1 ? 1 : 0, CONFIG_BOOL_ENUM_BOUNDARY);
             break;
         default:
             break;
@@ -173,7 +188,8 @@ bool SetPublishOnNextLaunchConfig(std::map<std::string, std::string>& configMap)
         HILOG_ERROR(LOG_CORE, "failed to save publish on next launch config.");
         return false;
     }
-    AppEventStat::RecordConfigBoolStat(APP_CRASH_CONFIG_NAME, PUBLISH_ON_NEXT_LAUNCH_CONFIG, strValue == "true");
+    AppEventStat::RecordConfigEnumStat(APP_CRASH_CONFIG_NAME, PUBLISH_ON_NEXT_LAUNCH_CONFIG,
+        strValue == "true" ? 1 : 0, CONFIG_BOOL_ENUM_BOUNDARY);
     return true;
 }
 }
