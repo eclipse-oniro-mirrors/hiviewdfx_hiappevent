@@ -74,6 +74,17 @@ std::string CamelToSnake(const std::string& camel)
     return snake;
 }
 
+void RecordHeapLogEnableStat(const std::map<std::string, std::string>& configMap)
+{
+    for (const auto& config : {"v8HeapLogEnable", "jsvmHeapLogEnable"}) {
+        auto it = configMap.find(config);
+        if (it != configMap.end()) {
+            AppEventStat::RecordConfigEnumStat("RESOURCE_OVERLIMIT", config,
+                it->second == "true" ? 1 : 0, CONFIG_BOOL_ENUM_BOUNDARY);
+        }
+    }
+}
+
 int SetEventConfig(const std::map<std::string, std::string>& configMap)
 {
     int rtn = ErrorCode::ERROR_UNKNOWN;
@@ -102,6 +113,9 @@ int SetEventConfig(const std::map<std::string, std::string>& configMap)
     }
     if (!validConfigMap.empty()) {
         rtn = EventPolicyUtils::GetInstance().SaveEventConfig(configDir, validConfigMap);
+        if (rtn == ErrorCode::HIAPPEVENT_VERIFY_SUCCESSFUL) {
+            RecordHeapLogEnableStat(configMap);
+        }
     }
     return rtn;
 }
