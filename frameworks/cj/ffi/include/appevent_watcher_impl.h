@@ -18,6 +18,7 @@
 
 #include <vector>
 #include <functional>
+#include <mutex>
 
 #include "appevent_packageholder_impl.h"
 #include "app_event_watcher.h"
@@ -76,6 +77,7 @@ protected:
     void OnTrigger(const HiviewDFX::TriggerCondition& triggerCond) override;
 private:
     WatcherContext* context_;
+    std::mutex contextMutex_;
 };
 } // HiAppEvent
 } // CJSystemapi

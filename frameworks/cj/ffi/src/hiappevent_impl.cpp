@@ -93,6 +93,7 @@ void HiWriteEvent(std::shared_ptr<AppEventPack> appEventPack)
         return;
     }
     std::string event = appEventPack->GetEventStr();
+    bool writeSuccess = false;
     {
         std::lock_guard<std::mutex> lockGuard(g_mutex);
         if (!AppEventUtilityFacade::IsFileExists(dirPath) && !AppEventUtilityFacade::ForceCreateDirectory(dirPath)) {
@@ -101,13 +102,15 @@ void HiWriteEvent(std::shared_ptr<AppEventPack> appEventPack)
         }
         CheckStorageSpace(dirPath);
         std::string filePath = AppEventUtilityFacade::GetFilePathByDir(dirPath, GetStorageFileName());
-        if (WriteEventToFile(filePath, event)) {
-            std::vector<std::shared_ptr<AppEventPack>> events;
-            events.emplace_back(appEventPack);
-            AppEventObserverFacade::HandleEvents(events);
-            return;
+        writeSuccess = WriteEventToFile(filePath, event);
+        if (!writeSuccess) {
+            LOGE("failed to write event to log file, errno=%{public}d.", errno);
         }
-        LOGE("failed to write event to log file, errno=%{public}d.", errno);
+    }
+    if (writeSuccess) {
+        std::vector<std::shared_ptr<AppEventPack>> events;
+        events.emplace_back(appEventPack);
+        AppEventObserverFacade::HandleEvents(events);
     }
 }
 
