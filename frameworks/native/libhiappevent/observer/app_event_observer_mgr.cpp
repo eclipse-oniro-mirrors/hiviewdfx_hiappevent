@@ -14,9 +14,12 @@
  */
 #include "app_event_observer_mgr.h"
 
+#include <map>
+
 #include "app_state_callback.h"
 #include "app_event.h"
 #include "app_event_processor_proxy.h"
+#include "app_event_stat.h"
 #include "app_event_store.h"
 #include "app_event_util.h"
 #include "app_event_watcher.h"
@@ -55,6 +58,26 @@ enum class UpdateOp {
 };
 
 using namespace HiAppEvent;
+constexpr const char* const WATCHER_OS_EVENT_CONFIG_NAME = "Watcher";
+constexpr const char* const WATCHER_OS_EVENT_ITEM_NAME = "OsEvent";
+enum OsEventEnum : int32_t {
+    INVALID_OS_EVENT_ENUM = -1,
+    OS_EVENT_ENUM_APP_CRASH = 0,
+    OS_EVENT_ENUM_APP_FREEZE,
+    OS_EVENT_ENUM_APP_FREEZE_WARNING,
+    OS_EVENT_ENUM_APP_LAUNCH,
+    OS_EVENT_ENUM_SCROLL_JANK,
+    OS_EVENT_ENUM_CPU_USAGE_HIGH,
+    OS_EVENT_ENUM_BATTERY_USAGE,
+    OS_EVENT_ENUM_RESOURCE_OVERLIMIT,
+    OS_EVENT_ENUM_ADDRESS_SANITIZER,
+    OS_EVENT_ENUM_MAIN_THREAD_JANK,
+    OS_EVENT_ENUM_APP_HICOLLIE,
+    OS_EVENT_ENUM_APP_KILLED,
+    OS_EVENT_ENUM_AUDIO_JANK_FRAME,
+    OS_EVENT_ENUM_SCROLL_ARKWEB_FLING_JANK,
+    OS_EVENT_ENUM_BOUNDARY = OS_EVENT_ENUM_SCROLL_ARKWEB_FLING_JANK,
+};
 std::unordered_map<std::string, std::shared_ptr<AppEventPack>> g_externalLogEvents = {
     { EVENT_APP_CRASH, std::make_shared<AppEventPack>(DOMAIN_OS, EVENT_APP_CRASH, FAULT) },
     { EVENT_APP_FREEZE, std::make_shared<AppEventPack>(DOMAIN_OS, EVENT_APP_FREEZE, FAULT) },
@@ -79,6 +102,51 @@ void InsertEvent(std::shared_ptr<AppEventPack> event)
     }
     event->SetSeq(eventSeq);
     AppEventStore::GetInstance().QueryCustomParamsAdd2EventPack(event);
+}
+
+OsEventEnum GetOsEventEnumValue(const std::string& eventName)
+{
+    static const std::map<std::string, OsEventEnum> osEventEnums = {
+        { EVENT_APP_CRASH, OS_EVENT_ENUM_APP_CRASH },
+        { EVENT_APP_FREEZE, OS_EVENT_ENUM_APP_FREEZE },
+        { EVENT_APP_FREEZE_WARNING, OS_EVENT_ENUM_APP_FREEZE_WARNING },
+        { EVENT_APP_LAUNCH, OS_EVENT_ENUM_APP_LAUNCH },
+        { EVENT_SCROLL_JANK, OS_EVENT_ENUM_SCROLL_JANK },
+        { EVENT_CPU_USAGE_HIGH, OS_EVENT_ENUM_CPU_USAGE_HIGH },
+        { EVENT_BATTERY_USAGE, OS_EVENT_ENUM_BATTERY_USAGE },
+        { EVENT_RESOURCE_OVERLIMIT, OS_EVENT_ENUM_RESOURCE_OVERLIMIT },
+        { EVENT_ADDRESS_SANITIZER, OS_EVENT_ENUM_ADDRESS_SANITIZER },
+        { EVENT_MAIN_THREAD_JANK, OS_EVENT_ENUM_MAIN_THREAD_JANK },
+        { EVENT_APP_HICOLLIE, OS_EVENT_ENUM_APP_HICOLLIE },
+        { EVENT_APP_KILLED, OS_EVENT_ENUM_APP_KILLED },
+        { EVENT_AUDIO_JANK_FRAME, OS_EVENT_ENUM_AUDIO_JANK_FRAME },
+        { EVENT_SCROLL_ARKWEB_FLING_JANK, OS_EVENT_ENUM_SCROLL_ARKWEB_FLING_JANK },
+    };
+    auto it = osEventEnums.find(eventName);
+    if (it == osEventEnums.end()) {
+        return INVALID_OS_EVENT_ENUM;
+    }
+    return it->second;
+}
+
+void RecordWatcherOsEventStat(const std::shared_ptr<AppEventWatcher>& watcher)
+{
+    if (watcher == nullptr) {
+        return;
+    }
+    for (const auto& filter : watcher->GetFilters()) {
+        if (filter.domain != DOMAIN_OS) {
+            continue;
+        }
+        for (const auto& eventName : filter.names) {
+            OsEventEnum osEventEnum = GetOsEventEnumValue(eventName);
+            if (osEventEnum == INVALID_OS_EVENT_ENUM) {
+                continue;
+            }
+            AppEventStat::RecordConfigEnumStat(WATCHER_OS_EVENT_CONFIG_NAME, WATCHER_OS_EVENT_ITEM_NAME,
+                osEventEnum, OS_EVENT_ENUM_BOUNDARY);
+        }
+    }
 }
 
 void InsertLinkEvents(std::shared_ptr<AppEventPack> event, std::vector<std::shared_ptr<AppEventObserver>>& observers,
@@ -471,6 +539,7 @@ int64_t AppEventObserverMgr::AddWatcher(std::shared_ptr<AppEventWatcher> watcher
 
     watchers_[observerSeq] = watcher;
     HILOG_INFO(LOG_CORE, "register watcher=%{public}" PRId64 " successfully", observerSeq);
+    RecordWatcherOsEventStat(watcher);
     return observerSeq;
 }
 

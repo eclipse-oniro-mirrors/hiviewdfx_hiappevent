@@ -34,6 +34,9 @@ constexpr const char* const APP_EVENT_DIR = "/eventConfig";
 constexpr int INVALID_PARAM = -1;
 constexpr size_t CAMEL_SNAKE_RESERVE_DIVISOR = 2;
 constexpr int32_t CONFIG_BOOL_ENUM_BOUNDARY = 1;
+constexpr const char* const RESOURCE_OVERLIMIT_CONFIG_NAME = "RESOURCE_OVERLIMIT";
+constexpr const char* const V8_HEAP_LOG_ENABLE_CONFIG = "v8HeapLogEnable";
+constexpr const char* const JSVM_HEAP_LOG_ENABLE_CONFIG = "jsvmHeapLogEnable";
 
 /**
  * @brief Determines whether an underscore should be inserted before the uppercase
@@ -76,10 +79,10 @@ std::string CamelToSnake(const std::string& camel)
 
 void RecordHeapLogEnableStat(const std::map<std::string, std::string>& configMap)
 {
-    for (const auto& config : {"v8HeapLogEnable", "jsvmHeapLogEnable"}) {
+    for (const auto& config : {V8_HEAP_LOG_ENABLE_CONFIG, JSVM_HEAP_LOG_ENABLE_CONFIG}) {
         auto it = configMap.find(config);
         if (it != configMap.end()) {
-            AppEventStat::RecordConfigEnumStat("RESOURCE_OVERLIMIT", config,
+            AppEventStat::RecordConfigEnumStat(RESOURCE_OVERLIMIT_CONFIG_NAME, config,
                 it->second == "true" ? 1 : 0, CONFIG_BOOL_ENUM_BOUNDARY);
         }
     }
@@ -95,7 +98,7 @@ int SetEventConfig(const std::map<std::string, std::string>& configMap)
     }
     std::map<std::string, std::string> validConfigMap;
     for (const auto& [key, value] : configMap) {
-        if (key == "v8HeapLogEnable" || key == "jsvmHeapLogEnable") {
+        if (key == V8_HEAP_LOG_ENABLE_CONFIG || key == JSVM_HEAP_LOG_ENABLE_CONFIG) {
             validConfigMap.insert({CamelToSnake(key), value == "true" ? "1" : "0"});
             continue;
         }
@@ -135,7 +138,7 @@ int SaveEventConfig(std::map<std::string, std::string>& configMap)
         configDir, {{"useRefinedLogFileName", refinedLogFileNameValue}}, false);
     configMap.erase("useRefinedLogFileName");
     if (ret == ErrorCode::HIAPPEVENT_VERIFY_SUCCESSFUL) {
-        AppEventStat::RecordConfigEnumStat("RESOURCE_OVERLIMIT", "useRefinedLogFileName",
+        AppEventStat::RecordConfigEnumStat(RESOURCE_OVERLIMIT_CONFIG_NAME, "useRefinedLogFileName",
             refinedLogFileNameValue == "true" ? 1 : 0, CONFIG_BOOL_ENUM_BOUNDARY);
     }
     return ret;
@@ -150,7 +153,7 @@ int ResourceOverlimitPolicy::SetEventPolicy(const std::map<std::string, std::str
     }
     auto conf = configMap;
     if (configMap.find("pageSwitchLogEnable") != configMap.end()) {  // whether pageSwitchLogEnable is set.
-        int ret = EventPolicyUtils::GetInstance().ConfigPageSwitch("RESOURCE_OVERLIMIT", conf);
+        int ret = EventPolicyUtils::GetInstance().ConfigPageSwitch(RESOURCE_OVERLIMIT_CONFIG_NAME, conf);
         if (conf.size() == 0 || ret != ErrorCode::HIAPPEVENT_VERIFY_SUCCESSFUL) {
             return ret;
         }
