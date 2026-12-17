@@ -67,6 +67,7 @@ WatcherContext::~WatcherContext()
 
 AppEventWatcherImpl::~AppEventWatcherImpl()
 {
+    std::lock_guard<std::mutex> lock(contextMutex_);
     if (context_ != nullptr) {
         delete context_;
         context_ = nullptr;
@@ -496,6 +497,7 @@ CArrRetAppEventGroup getEventGroups(const std::vector<std::shared_ptr<OHOS::Hivi
 
 void AppEventWatcherImpl::OnEvents(const std::vector<std::shared_ptr<OHOS::HiviewDFX::AppEventPack>>& events)
 {
+    std::lock_guard<std::mutex> lock(contextMutex_);
     if (context_ == nullptr || context_->receiveContext == nullptr) {
         LOGE("onReceive context is null");
         return;
@@ -537,6 +539,7 @@ void AppEventWatcherImpl::OnTrigger(const HiviewDFX::TriggerCondition& triggerCo
 
 bool AppEventWatcherImpl::IsRealTimeEvent(std::shared_ptr<OHOS::HiviewDFX::AppEventPack> event)
 {
+    std::lock_guard<std::mutex> lock(contextMutex_);
     return (context_ != nullptr && context_->receiveContext != nullptr);
 }
 } // HiAppEvent
