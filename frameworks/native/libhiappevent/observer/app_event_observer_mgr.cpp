@@ -504,18 +504,27 @@ void AppEventObserverMgr::InitWatcherFromCache(std::shared_ptr<AppEventWatcher> 
 {
     std::string name = watcher->GetName();
     std::string filters = watcher->GetFiltersStr();
-    std::string historyFilters;
-    if (int64_t seq = GetSeqFromWatchers(name, historyFilters); seq > 0) {
-        isExist = true;
-        watcher->SetSeq(seq);
-        if (historyFilters != filters) {
-            std::shared_lock<std::shared_mutex> watcherLock(watcherMutex_);
-            if (AppEventStore::GetInstance().UpdateObserver(seq, filters) == 0) {
-                UpdateEventObservers(watchers_[seq], UpdateOp::SUB, false);
-                UpdateEventObservers(watcher, UpdateOp::ADD);
-            } else {
-                HILOG_ERROR(LOG_CORE, "failed to update watcher=%{public}s to db", name.c_str());
+    std::shared_ptr<AppEventWatcher> historyWatcher;
+    {
+        std::shared_lock<std::shared_mutex> lock(watcherMutex_);
+        for (const auto &item : watchers_) {
+            if (item.second->GetName() == name) {
+                historyWatcher = item.second;
+                break;
             }
+        }
+    }
+    if (historyWatcher == nullptr || historyWatcher->GetSeq() <= 0) {
+        return;
+    }
+    isExist = true;
+    watcher->SetSeq(historyWatcher->GetSeq());
+    if (historyWatcher->GetFiltersStr() != filters) {
+        if (AppEventStore::GetInstance().UpdateObserver(historyWatcher->GetSeq(), filters) == 0) {
+            UpdateEventObservers(historyWatcher, UpdateOp::SUB, false);
+            UpdateEventObservers(watcher, UpdateOp::ADD);
+        } else {
+            HILOG_ERROR(LOG_CORE, "failed to update watcher=%{public}s to db", name.c_str());
         }
     }
 }
@@ -747,6 +756,7 @@ void AppEventObserverMgr::StoreEventsWithoutNotify(std::vector<std::shared_ptr<A
 
 void AppEventObserverMgr::HandleTimeout()
 {
+    std::lock_guard<std::mutex> lock(isTimeoutTaskExistMutex_);
     auto observers = GetObservers();
     bool isNeedSend = false;
     for (const auto& observer : observers) {
@@ -756,8 +766,6 @@ void AppEventObserverMgr::HandleTimeout()
     if (isNeedSend) {
         SendTimeoutTask();
     } else {
-        // when the current event row <= 0, do not send timeout task.
-        std::lock_guard<std::mutex> lock(isTimeoutTaskExistMutex_);
         isTimeoutTaskExist_ = false;
     }
 }
@@ -862,8 +870,10 @@ void AppEventObserverMgr::UnregisterOsEventListener()
         return;
     }
     uint64_t mask = 0;
-    for (auto it = watchers_.cbegin(); it != watchers_.cend(); ++it) {
-        mask |= it->second->GetOsEventsMask();
+    for (const auto& watcher : watchers_) {
+        if (watcher.second != nullptr) {
+            mask |= watcher.second->GetOsEventsMask();
+        }
     }
     if (mask > 0) {
         listener_->SetListenedEvents(mask);

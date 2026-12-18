@@ -58,20 +58,23 @@ constexpr int MIN_APP_UID = 20000;
 
 bool IsValidName(const std::string& name, size_t maxSize, bool allowDollarSign = true)
 {
-    if (name.empty() || name.length() > maxSize) {
+    size_t nameLength = name.length();
+    if (nameLength == 0 || nameLength > maxSize) {
         return false;
     }
+    const auto* nameStrPtr = reinterpret_cast<const unsigned char*>(name.data());
+
     // start char is [$a-zA-Z] or [a-zA-Z]
-    if (!isalpha(name[0]) && (!allowDollarSign || name[0] != '$')) {
+    if (!isalpha(nameStrPtr[0]) && (!allowDollarSign || nameStrPtr[0] != '$')) {
         return false;
     }
     // end char is [a-zA-Z0-9]
-    if (name.length() > 1 && (!isalnum(name.back()))) {
+    if (nameLength > 1 && (!isalnum(nameStrPtr[nameLength - 1]))) {
         return false;
     }
     // middle char is [a-zA-Z0-9_]
-    for (size_t i = 1; i < name.length() - 1; ++i) {
-        if (!isalnum(name[i]) && name[i] != '_') {
+    for (size_t i = 1; i < nameLength - 1; ++i) {
+        if (!isalnum(nameStrPtr[i]) && nameStrPtr[i] != '_') {
             return false;
         }
     }
@@ -490,16 +493,18 @@ int VerifyCustomEventParams(std::shared_ptr<AppEventPack> event)
 
 bool IsValidPropName(const std::string& name, size_t maxSize)
 {
-    if (name.empty() || name.length() > maxSize) {
+    size_t nameLength = name.length();
+    if (nameLength == 0 || nameLength > maxSize) {
         return false;
     }
+    const auto* nameStrPtr = reinterpret_cast<const unsigned char*>(name.data());
     // start char is [a-zA-Z_$]
-    if (!isalpha(name[0]) && name[0] != '_' && name[0] != '$') {
+    if (!isalpha(nameStrPtr[0]) && nameStrPtr[0] != '_' && nameStrPtr[0] != '$') {
         return false;
     }
     // other char is [a-zA-Z0-9_$]
-    for (size_t i = 1; i < name.length(); ++i) {
-        if (!isalnum(name[i]) && name[i] != '_' && name[i] != '$') {
+    for (size_t i = 1; i < nameLength; ++i) {
+        if (!isalnum(nameStrPtr[i]) && nameStrPtr[i] != '_' && nameStrPtr[i] != '$') {
             return false;
         }
     }

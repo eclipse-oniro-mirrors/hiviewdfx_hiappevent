@@ -15,6 +15,7 @@
 #ifndef HIAPPEVENT_FRAMEWORKS_NATIVE_LIB_HIAPPEVENT_INCLUDE_APP_EVENT_OBSERVER_H
 #define HIAPPEVENT_FRAMEWORKS_NATIVE_LIB_HIAPPEVENT_INCLUDE_APP_EVENT_OBSERVER_H
 
+#include <limits>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -27,6 +28,15 @@ namespace OHOS {
 namespace HiviewDFX {
 namespace HiAppEvent {
 constexpr int TIMEOUT_STEP = 30; // step of time is 30s
+
+inline int CalcTriggerTimeout(int timeOut)
+{
+    constexpr int maxTimeout = std::numeric_limits<int>::max();
+    if (timeOut <= 0) {
+        return 0;
+    }
+    return (timeOut > maxTimeout / TIMEOUT_STEP) ? maxTimeout : timeOut * TIMEOUT_STEP;
+}
 
 struct AppEventFilter {
     /* Filtering events by event domain */

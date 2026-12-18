@@ -25,7 +25,7 @@ public:
     AppEventLogCleaner(const std::string& path) : AppEventCleaner(path) {}
     ~AppEventLogCleaner() {}
     uint64_t GetFilesSize() override;
-    uint64_t ClearSpace(uint64_t curSize, uint64_t maxSize) override;
+    uint64_t ClearSpace(uint64_t needSize) override;
     void ClearData() override;
 };
 } // namespace HiviewDFX

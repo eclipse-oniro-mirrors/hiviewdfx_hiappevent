@@ -355,9 +355,9 @@ HWTEST_F(HiAppEventCacheTest, HiAppEventCleanTest001, TestSize.Level1)
     AppEventDbCleaner dbCleaner(TEST_DIR);
     uint64_t curSize = dbCleaner.GetFilesSize();
     EXPECT_GT(curSize, 0);
-    uint64_t clearResult = dbCleaner.ClearSpace(curSize, curSize);
-    EXPECT_EQ(clearResult, curSize);
-    uint64_t clearHistoryResult = dbCleaner.ClearSpace(curSize, 0);
+    uint64_t clearResult = dbCleaner.ClearSpace(0);
+    EXPECT_EQ(clearResult, 0);
+    uint64_t clearHistoryResult = dbCleaner.ClearSpace(curSize);
     EXPECT_EQ(clearHistoryResult, 0);
 
     result = AppEventStore::GetInstance().DestroyDbStore();
@@ -385,10 +385,10 @@ HWTEST_F(HiAppEventCacheTest, HiAppEventCleanTest002, TestSize.Level1)
     AppEventLogCleaner logCleaner(TEST_DIR);
     uint64_t curSize = logCleaner.GetFilesSize();
     EXPECT_GT(curSize, 0);
-    uint64_t clearResult = logCleaner.ClearSpace(curSize, curSize);
-    EXPECT_EQ(clearResult, curSize);
-    uint64_t clearHistoryResult = logCleaner.ClearSpace(curSize, 0);
-    EXPECT_EQ(clearHistoryResult, 0);
+    uint64_t clearResult = logCleaner.ClearSpace(0);
+    EXPECT_EQ(clearResult, 0);
+    uint64_t clearHistoryResult = logCleaner.ClearSpace(curSize);
+    EXPECT_EQ(clearHistoryResult, curSize);
 
     bool removeResult = FileUtil::RemoveFile(filePath);
     EXPECT_TRUE(removeResult);

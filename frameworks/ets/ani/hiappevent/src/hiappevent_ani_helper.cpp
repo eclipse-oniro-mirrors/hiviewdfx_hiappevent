@@ -857,7 +857,7 @@ static bool GetCondition(ani_env *env, ani_object watcher, TriggerCondition& res
         HiAppEventAniUtil::ThrowAniError(env, ERR_INVALID_COND_TIMEOUT, "Invalid timeout value.");
         return false;
     }
-    resCond.timeout = timeout * HiAppEvent::TIMEOUT_STEP;
+    resCond.timeout = HiAppEvent::CalcTriggerTimeout(timeout);
     return true;
 }
 

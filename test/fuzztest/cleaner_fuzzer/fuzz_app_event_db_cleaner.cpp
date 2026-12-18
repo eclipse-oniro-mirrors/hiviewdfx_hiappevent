@@ -24,7 +24,6 @@ constexpr uint64_t BYTES_PER_KB = 1024;
 constexpr int RESERVED_EVENT_NUM = 100;
 constexpr int RESERVED_OS_EVENT_NUM = 150;
 constexpr size_t MIN_FUZZ_DATA_SIZE = 1;
-constexpr int SECOND_DATA_INDEX = 1;
 }
 
 void FuzzAppEventDbCleaner(const uint8_t* data, size_t size)
@@ -34,8 +33,7 @@ void FuzzAppEventDbCleaner(const uint8_t* data, size_t size)
     }
     OHOS::HiviewDFX::AppEventDbCleaner c("/data/test/fuzz/hiappevent/");
     c.GetFilesSize();
-    c.ClearSpace(static_cast<uint64_t>(data[0]) * BYTES_PER_KB,
-        static_cast<uint64_t>(data[SECOND_DATA_INDEX % size]) * BYTES_PER_KB);
+    c.ClearSpace(static_cast<uint64_t>(data[0]) * BYTES_PER_KB);
     {
         auto& store = OHOS::HiviewDFX::AppEventStore::GetInstance();
         store.InitDbStore();

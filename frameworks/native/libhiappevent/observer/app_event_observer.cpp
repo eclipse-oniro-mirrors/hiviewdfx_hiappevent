@@ -30,6 +30,7 @@ namespace HiviewDFX {
 namespace HiAppEvent {
 namespace {
 constexpr uint64_t BIT_MASK = 1;
+constexpr int MAX_EVENT_TYPE_NUM = 32;
 struct OsEventPosInfo {
     std::string name;
     EventType type;
@@ -88,8 +89,8 @@ bool AppEventFilter::IsValidEvent(const std::string& eventDomain, const std::str
     if (!names.empty() && (names.find(eventName) == names.end())) {
         return false;
     }
-    if (types != 0 && !(types & (1 << eventType))) { // 1: bit mask
-        return false;
+    if (types > 0) {
+        return eventType >= 0 && eventType < MAX_EVENT_TYPE_NUM && (types & (1U << eventType));
     }
     return true;
 }

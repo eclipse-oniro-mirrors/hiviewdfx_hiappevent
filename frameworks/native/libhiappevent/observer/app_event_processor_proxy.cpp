@@ -247,6 +247,9 @@ void AppEventProcessorProxy::SetReportConfig(const ReportConfig& reportConfig)
         }
         filters.emplace_back(AppEventFilter(eventConfig.domain, names));
     }
+    if (filters.empty()) {
+        filters.emplace_back();
+    }
     SetFilters(filters);
 }
 

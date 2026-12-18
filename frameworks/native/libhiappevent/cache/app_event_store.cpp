@@ -186,6 +186,7 @@ AppEventStore::AppEventStore()
 
 AppEventStore::~AppEventStore()
 {
+    std::unique_lock<std::shared_mutex> lock(dbMutex_);
     dbStore_ = nullptr;
 }
 
@@ -212,7 +213,6 @@ int AppEventStore::InitDbStore()
         CheckAndRepairDbStore(ret);
         return DB_FAILED;
     }
-
     dbStore_ = dbStore;
     HILOG_INFO(LOG_CORE, "create db store successfully");
     return DB_SUCC;

@@ -35,7 +35,7 @@ NdkAppEventWatcher::NdkAppEventWatcher(const std::string &name) : AppEventWatche
 
 void NdkAppEventWatcher::SetTriggerCondition(int row, int size, int timeOut)
 {
-    SetTriggerCond({row, size, timeOut * HiAppEvent::TIMEOUT_STEP});
+    SetTriggerCond({row, size, HiAppEvent::CalcTriggerTimeout(timeOut)});
 }
 
 int NdkAppEventWatcher::AddAppEventFilter(const char* domain, uint8_t eventTypes,
@@ -55,7 +55,7 @@ int NdkAppEventWatcher::AddAppEventFilter(const char* domain, uint8_t eventTypes
         }
         filter.names.insert(names[i]);
     }
-    AddFilter(std::move(filter));
+    AddFilter(filter);
     return 0;
 }
 

@@ -51,8 +51,11 @@ std::string GetModulePath(const std::string& moduleName)
 
 ModuleLoader::~ModuleLoader()
 {
-    processors_.clear();
-
+    {
+        std::lock_guard<std::mutex> lock(processorMutex_);
+        processors_.clear();
+    }
+    std::lock_guard<std::mutex> lock(moduleMutex_);
     for (auto it = modules_.begin(); it != modules_.end(); ++it) {
         if (it->second != nullptr) {
             dlclose(it->second);

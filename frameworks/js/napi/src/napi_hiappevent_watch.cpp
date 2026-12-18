@@ -265,7 +265,7 @@ TriggerCondition GetCondition(const napi_env env, const napi_value watcher)
         NapiUtil::ThrowErrorMsg(env, NapiError::ERR_INVALID_COND_TIMEOUT);
         return resCond;
     }
-    resCond.timeout = timeout * HiAppEvent::TIMEOUT_STEP;
+    resCond.timeout = HiAppEvent::CalcTriggerTimeout(timeout);
     return resCond;
 }
 
