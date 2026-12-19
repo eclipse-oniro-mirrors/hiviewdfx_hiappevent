@@ -15,6 +15,7 @@
 #include "napi_app_event_holder.h"
 
 #include <cinttypes>
+#include <limits>
 
 #include "app_event_util.h"
 #include "hiappevent_facade.h"
@@ -243,7 +244,9 @@ std::shared_ptr<AppEventPackage> NapiAppEventHolder::TakeNext()
 
     package->packageId = packageId_++;
     package->row = static_cast<int>(eventStrs.size());
-    package->size = static_cast<int>(totalSize);
+    package->size = totalSize <= static_cast<size_t>(std::numeric_limits<int>::max())
+        ? static_cast<int>(totalSize)
+        : std::numeric_limits<int>::max();
     package->data = eventStrs;
     return package;
 }

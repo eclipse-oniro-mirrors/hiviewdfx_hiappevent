@@ -130,6 +130,7 @@ ani_long HiAppEventAni::AddProcessorFromConfigSync(ani_env *env, ani_string proc
             processorNameTemp.c_str());
         HiAppEventAniUtil::ThrowAniError(env, ERR_INVALID_PARAM_VALUE,
             "Invalid param value for add processor from config.");
+        return static_cast<ani_long>(ERR_CODE_PARAM_INVALID);
     }
     return static_cast<ani_long>(processorId);
 }
@@ -346,12 +347,6 @@ void HiAppEventAni::RemoveWatcher(ani_env *env, ani_object watcher)
 void HiAppEventAni::RegisterExternalLogManager(ani_env *env, ani_object logManagerObj)
 {
     ApiCallScopedStat stat("registerExternalLogManager", ApiType::ANI, MAX_REG_LOG_MGR_RETCODE);
-    if (AppEventExternalLogManager::GetInstance().IsRegistered()) {
-        stat.SetErrorCode(REG_LOG_MGR_RETCODE_ALREADY_REGISTERED);
-        HiAppEventAniUtil::ThrowAniError(env, ERR_LOG_MANAGER_ALREADY_REGISTERED,
-            "State error. Log manager already registered.");
-        return;
-    }
     auto logMgr = std::make_shared<AniExternalLogMgr>();
     logMgr->InitCallback(env, logManagerObj);
     if (!AppEventExternalLogManager::GetInstance().RegisterCallback(logMgr)) {

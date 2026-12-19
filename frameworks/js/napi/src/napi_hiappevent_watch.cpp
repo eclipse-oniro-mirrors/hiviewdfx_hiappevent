@@ -14,6 +14,7 @@
  */
 #include "napi_hiappevent_watch.h"
 
+#include <climits>
 #include <string>
 
 #include "hiappevent_base.h"
@@ -261,7 +262,7 @@ TriggerCondition GetCondition(const napi_env env, const napi_value watcher)
     resCond.size = size;
 
     int timeout = GetConditionValue(env, cond, COND_PROPS[index++]);
-    if (timeout < 0) {
+    if (timeout < 0 || timeout > INT_MAX / HiAppEvent::TIMEOUT_STEP) {
         NapiUtil::ThrowErrorMsg(env, NapiError::ERR_INVALID_COND_TIMEOUT);
         return resCond;
     }

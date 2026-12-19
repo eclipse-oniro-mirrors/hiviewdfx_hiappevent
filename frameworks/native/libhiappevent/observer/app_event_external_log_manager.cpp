@@ -80,6 +80,16 @@ bool AppEventExternalLogManager::RegisterCallback(std::shared_ptr<ExternalLogMan
     return true;
 }
 
+bool AppEventExternalLogManager::UnregisterCallback(const std::shared_ptr<ExternalLogManagerCallback>& callback)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (callback_ == nullptr || callback_.get() != callback.get()) {
+        return false;
+    }
+    callback_.reset();
+    return true;
+}
+
 bool AppEventExternalLogManager::IsRegistered()
 {
     std::lock_guard<std::mutex> lock(mutex_);

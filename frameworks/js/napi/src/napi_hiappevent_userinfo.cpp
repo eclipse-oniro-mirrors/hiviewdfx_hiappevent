@@ -127,6 +127,10 @@ bool GetUserId(const napi_env env, const napi_value name, napi_value& out)
         return false;
     }
     out = NapiUtil::CreateString(env, strUserId);
+    if (out == nullptr) {
+        HILOG_ERROR(LOG_CORE, "failed to create napi string for userId");
+        return false;
+    }
     return true;
 }
 
@@ -181,6 +185,10 @@ bool GetUserProperty(const napi_env env, const napi_value name, napi_value& out)
         return false;
     }
     out = NapiUtil::CreateString(env, strUserProperty);
+    if (out == nullptr) {
+        HILOG_ERROR(LOG_CORE, "failed to create napi string for userProperty");
+        return false;
+    }
     return true;
 }
 } // namespace NapiHiAppEventUserInfo

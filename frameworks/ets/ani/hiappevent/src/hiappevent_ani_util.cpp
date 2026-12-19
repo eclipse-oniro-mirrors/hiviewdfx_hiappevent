@@ -36,6 +36,7 @@ static const std::pair<const char*, AniArgsType> OBJECT_TYPE[] = {
     {CLASS_NAME_BOOLEAN, AniArgsType::ANI_BOOLEAN},
     {CLASS_NAME_DOUBLE, AniArgsType::ANI_DOUBLE},
     {CLASS_NAME_STRING, AniArgsType::ANI_STRING},
+    {CLASS_NAME_OBJECT, AniArgsType::ANI_OBJECT},
 };
 
 static const std::map<EventTypeAni, int32_t> ANI_EVENTTYPE_INDEX_MAP = {
@@ -84,6 +85,15 @@ bool HiAppEventAniUtil::IsRefUndefined(ani_env *env, ani_ref ref)
     return isUndefined;
 }
 
+bool HiAppEventAniUtil::IsRefNull(ani_env *env, ani_ref ref)
+{
+    ani_boolean isNull = ANI_FALSE;
+    if (env != nullptr && ref != nullptr) {
+        env->Reference_IsNull(ref, &isNull);
+    }
+    return isNull;
+}
+
 void HiAppEventAniUtil::ParseRecord(ani_env *env, ani_ref recordRef, std::map<std::string, ani_ref>& recordResult)
 {
     if (env == nullptr) {
@@ -93,6 +103,7 @@ void HiAppEventAniUtil::ParseRecord(ani_env *env, ani_ref recordRef, std::map<st
     if (env->Object_CallMethodByName_Ref(static_cast<ani_object>(recordRef), "keys",
         ":C{std.core.IterableIterator}", &keys) != ANI_OK) {
         HILOG_ERROR(LOG_CORE, "call method keys() failed.");
+        return;
     }
     ani_boolean done = ANI_FALSE;
     while (!done) {
@@ -193,6 +204,10 @@ int64_t HiAppEventAniUtil::ParseLongValue(ani_env *env, ani_ref elementRef)
 bool HiAppEventAniUtil::ParseBoolValue(ani_env *env, ani_ref elementRef)
 {
     if (env == nullptr) {
+        return false;
+    }
+    if (elementRef == nullptr || IsRefUndefined(env, elementRef)) {
+        HILOG_ERROR(LOG_CORE, "boolean value is null or undefined");
         return false;
     }
     ani_class cls {};
@@ -392,6 +407,8 @@ std::pair<int32_t, std::string> HiAppEventAniUtil::BuildErrorByResult(int32_t re
             { ERR_DISABLE, "Function disabled." } },
         { ErrorCode::ERROR_INVALID_PARAM_NAME,
             { ERR_INVALID_KEY, "Invalid event parameter name." } },
+        { ErrorCode::ERROR_INVALID_PARAM_VALUE_TYPE,
+            { ERR_PARAM, "Invalid event parameter value type." } },
         { ErrorCode::ERROR_INVALID_PARAM_VALUE_LENGTH,
             { ERR_INVALID_STR_LEN, "Invalid string length of the event parameter." } },
         { ErrorCode::ERROR_INVALID_PARAM_NUM,
@@ -705,6 +722,7 @@ ani_ref HiAppEventAniUtil::CreateStringSet(ani_env *env, const std::vector<std::
     ani_status status = env->Class_FindMethod(cls, "add", nullptr, &addMethod);
     if (status != ANI_OK) {
         HILOG_ERROR(LOG_CORE, "Class_FindMethod failed, status: %{public}d", status);
+        return {};
     }
     for (const auto& str : strs) {
         ani_ref result = nullptr;

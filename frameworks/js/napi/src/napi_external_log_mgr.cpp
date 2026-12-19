@@ -28,10 +28,16 @@ namespace OHOS {
 namespace HiviewDFX {
 namespace {
 constexpr size_t CALLBACK_PARAM_NUM = 1;
+struct EnvCleanupArg {
+    std::shared_ptr<NapiExternalLogMgr> logMgr;
+};
 }
 
 OnCapacityReachedContext::~OnCapacityReachedContext()
 {
+    if (env == nullptr) {
+        return;
+    }
     auto task = [env = env, onCapacityReached = onCapacityReached, logManagerRef = logManagerRef]() {
         if (onCapacityReached != nullptr) {
             napi_delete_reference(env, onCapacityReached);
@@ -40,7 +46,25 @@ OnCapacityReachedContext::~OnCapacityReachedContext()
             napi_delete_reference(env, logManagerRef);
         }
     };
-    napi_send_event(env, task, napi_eprio_high);
+    if (napi_send_event(env, task, napi_eprio_high) != napi_ok) {
+        HILOG_ERROR(LOG_CORE, "failed to send event when ~OnCapacityReachedContext");
+    }
+}
+
+void OnCapacityReachedContext::Cleanup()
+{
+    if (env == nullptr) {
+        return;
+    }
+    if (onCapacityReached != nullptr) {
+        napi_delete_reference(env, onCapacityReached);
+        onCapacityReached = nullptr;
+    }
+    if (logManagerRef != nullptr) {
+        napi_delete_reference(env, logManagerRef);
+        logManagerRef = nullptr;
+    }
+    env = nullptr;
 }
 
 NapiExternalLogMgr::~NapiExternalLogMgr()
@@ -64,32 +88,91 @@ void NapiExternalLogMgr::InitCallback(napi_env env, napi_value logManagerObj)
     }
 }
 
+bool NapiExternalLogMgr::RegisterEnvCleanupHook(napi_env env, const std::shared_ptr<NapiExternalLogMgr>& logMgr)
+{
+    if (env == nullptr || logMgr == nullptr) {
+        return false;
+    }
+    auto* cleanupArg = new(std::nothrow) EnvCleanupArg{logMgr};
+    if (cleanupArg == nullptr) {
+        HILOG_ERROR(LOG_CORE, "failed to allocate env cleanup arg.");
+        logMgr->DisableCallback();
+        return false;
+    }
+    if (napi_add_env_cleanup_hook(env, NapiExternalLogMgr::OnEnvCleanup, cleanupArg) != napi_ok) {
+        HILOG_ERROR(LOG_CORE, "failed to add env cleanup hook.");
+        delete cleanupArg;
+        logMgr->DisableCallback();
+        return false;
+    }
+    return true;
+}
+
+void NapiExternalLogMgr::DisableCallback()
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (context_ != nullptr) {
+        context_->Cleanup();
+    }
+}
+
+void NapiExternalLogMgr::OnEnvCleanup(void* arg)
+{
+    auto* cleanupArg = static_cast<EnvCleanupArg*>(arg);
+    if (cleanupArg == nullptr) {
+        HILOG_ERROR(LOG_CORE, "env cleanup arg is nullptr.");
+        return;
+    }
+    auto logMgr = cleanupArg->logMgr;
+    delete cleanupArg;
+    if (logMgr == nullptr) {
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> lock(logMgr->mutex_);
+        if (logMgr->context_ != nullptr) {
+            logMgr->context_->Cleanup();
+        }
+    }
+    if (!AppEventExternalLogManager::GetInstance().UnregisterCallback(logMgr)) {
+        HILOG_WARN(LOG_CORE, "failed to unregister external log callback.");
+    }
+}
+
 void NapiExternalLogMgr::OnCapacityReached(const std::vector<ExternalLogWrapperInfo>& logInfos)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (context_ == nullptr || context_->onCapacityReached == nullptr) {
+    if (context_ == nullptr || context_->env == nullptr || context_->onCapacityReached == nullptr) {
         return;
     }
 
     auto work = [logInfos, context = context_]() {
+        napi_env env = context->env;
+        if (env == nullptr) {
+            HILOG_ERROR(LOG_CORE, "env is nullptr when OnCapacityReached.");
+            return;
+        }
         napi_handle_scope scope = nullptr;
-        napi_open_handle_scope(context->env, &scope);
+        if (napi_open_handle_scope(env, &scope) != napi_ok || scope == nullptr) {
+            HILOG_ERROR(LOG_CORE, "failed to open handle scope when OnCapacityReached.");
+            return;
+        }
 
         // Create container JS object
-        napi_value containerConstructor = NapiUtil::GetReferenceValue(context->env,
+        napi_value containerConstructor = NapiUtil::GetReferenceValue(env,
             NapiExternalLogContainer::constructor_);
         if (containerConstructor == nullptr) {
-            napi_close_handle_scope(context->env, scope);
+            napi_close_handle_scope(env, scope);
             return;
         }
         napi_value containerObj = nullptr;
-        if (napi_new_instance(context->env, containerConstructor, 0, nullptr, &containerObj) != napi_ok
+        if (napi_new_instance(env, containerConstructor, 0, nullptr, &containerObj) != napi_ok
             || containerObj == nullptr) {
-            napi_close_handle_scope(context->env, scope);
+            napi_close_handle_scope(env, scope);
             return;
         }
         auto container = std::make_unique<NapiExternalLogContainer>(logInfos);
-        napi_status status = napi_wrap(context->env, containerObj, container.get(),
+        napi_status status = napi_wrap(env, containerObj, container.get(),
             [](napi_env env, void* data, void* hint) {
                 delete static_cast<NapiExternalLogContainer*>(data);
             },
@@ -99,14 +182,16 @@ void NapiExternalLogMgr::OnCapacityReached(const std::vector<ExternalLogWrapperI
         }
 
         // Call onCapacityReached(container)
-        napi_value callback = NapiUtil::GetReferenceValue(context->env, context->onCapacityReached);
+        napi_value callback = NapiUtil::GetReferenceValue(env, context->onCapacityReached);
         napi_value argv[CALLBACK_PARAM_NUM] = { containerObj };
         napi_value ret = nullptr;
-        napi_call_function(context->env, nullptr, callback, CALLBACK_PARAM_NUM, argv, &ret);
+        napi_call_function(env, nullptr, callback, CALLBACK_PARAM_NUM, argv, &ret);
 
-        napi_close_handle_scope(context->env, scope);
+        napi_close_handle_scope(env, scope);
     };
-    napi_send_event(context_->env, work, napi_eprio_high);
+    if (napi_send_event(context_->env, work, napi_eprio_high) != napi_ok) {
+        HILOG_ERROR(LOG_CORE, "failed to send event when OnCapacityReached");
+    }
 }
 
 } // namespace HiviewDFX

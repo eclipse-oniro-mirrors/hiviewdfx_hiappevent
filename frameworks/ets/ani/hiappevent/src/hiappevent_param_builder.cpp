@@ -44,6 +44,7 @@ bool HiAppEventParamBuilder::ParseParamsInAppEventPack(ani_env *env, ani_ref par
 {
     if (HiAppEventAniUtil::IsRefUndefined(env, params)) {
         HILOG_ERROR(LOG_CORE, "AppEventInfo params undefined");
+        result_ = ErrorCode::ERROR_INVALID_PARAM_VALUE_TYPE;
         return false;
     }
     std::map<std::string, ani_ref> appEventParams;
@@ -55,6 +56,7 @@ bool HiAppEventParamBuilder::ParseParamsInAppEventPack(ani_env *env, ani_ref par
             break;
         }
         if (!AddAppEventPackParam(env, param, appEventPack)) {
+            result_ = ErrorCode::ERROR_INVALID_PARAM_VALUE_TYPE;
             return false;
         }
     }

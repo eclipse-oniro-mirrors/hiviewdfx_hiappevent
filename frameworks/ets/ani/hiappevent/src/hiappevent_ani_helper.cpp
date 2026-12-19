@@ -15,6 +15,7 @@
 #include "hiappevent_ani_helper.h"
 
 #include <cinttypes>
+#include <climits>
 #include <map>
 
 #include "ani_app_event_watcher.h"
@@ -122,7 +123,8 @@ static int32_t GetAppIdRefValue(ani_env *env, ani_object processor, const std::s
 static int32_t GetNameRefValue(ani_env *env, ani_object processor, const std::string &key, ReportConfig &out)
 {
     ani_ref ref = HiAppEventAniUtil::GetProperty(env, processor, key);
-    if (ref == nullptr || HiAppEventAniUtil::IsRefUndefined(env, ref)) {
+    if (ref == nullptr || HiAppEventAniUtil::IsRefUndefined(env, ref)
+        || HiAppEventAniUtil::GetArgType(env, static_cast<ani_object>(ref)) != AniArgsType::ANI_STRING) {
         HiAppEventAniUtil::ThrowAniError(env, ERR_PARAM, "Invalid processor name.");
         return ERR_CODE_PARAM_FORMAT;
     }
@@ -170,6 +172,13 @@ static int32_t GetUserIdsRefValue(ani_env *env, ani_object processor, const std:
         if (ref == nullptr || !HiAppEventAniUtil::IsArray(env, static_cast<ani_object>(ref))) {
             return ERR_CODE_PARAM_INVALID;
         }
+        ani_size length = 0;
+        if (env->Array_GetLength(static_cast<ani_array>(ref), &length) != ANI_OK) {
+            return ERR_CODE_PARAM_INVALID;
+        }
+        if (length > 0 && HiAppEventAniUtil::GetArrayType(env, ref) != AniArgsType::ANI_STRING) {
+            return ERR_CODE_PARAM_INVALID;
+        }
         HiAppEventAniUtil::GetStringsToSet(env, ref, userIdNames);
         for (auto userId : userIdNames) {
             if (!AppEventVerifyFacade::VerifyIsValidUserIdName(userId)) {
@@ -187,6 +196,13 @@ static int32_t GetUserPropertyRefValue(ani_env *env, ani_object processor, const
     ani_ref ref = HiAppEventAniUtil::GetProperty(env, processor, key);
     if (!HiAppEventAniUtil::IsRefUndefined(env, ref)) {
         if (ref == nullptr || !HiAppEventAniUtil::IsArray(env, static_cast<ani_object>(ref))) {
+            return ERR_CODE_PARAM_INVALID;
+        }
+        ani_size length = 0;
+        if (env->Array_GetLength(static_cast<ani_array>(ref), &length) != ANI_OK) {
+            return ERR_CODE_PARAM_INVALID;
+        }
+        if (length > 0 && HiAppEventAniUtil::GetArrayType(env, ref) != AniArgsType::ANI_STRING) {
             return ERR_CODE_PARAM_INVALID;
         }
         HiAppEventAniUtil::GetStringsToSet(env, ref, userPropertyNames);
@@ -207,8 +223,8 @@ static int32_t ParseEventConfigsValue(ani_env *env, ani_ref Ref, std::vector<Eve
         HILOG_ERROR(LOG_CORE, "failed to get length.");
         return ERR_CODE_PARAM_INVALID;
     }
-    EventConfig config;
     for (ani_size i = 0; i < length; i++) {
+        EventConfig config;
         ani_ref value {};
         if (env->Array_Get(static_cast<ani_array>(Ref), i, &value) != ANI_OK) {
             HILOG_ERROR(LOG_CORE, "failed to get length");
@@ -540,6 +556,7 @@ bool HiAppEventAniHelper::ParseParamsInAppEventPack(ani_env *env, ani_ref params
 {
     if (HiAppEventAniUtil::IsRefUndefined(env, params)) {
         HILOG_ERROR(LOG_CORE, "AppEventInfo params undefined");
+        result_ = ErrorCode::ERROR_INVALID_PARAM_VALUE_TYPE;
         return false;
     }
     std::map<std::string, ani_ref> appEventParams;
@@ -551,6 +568,7 @@ bool HiAppEventAniHelper::ParseParamsInAppEventPack(ani_env *env, ani_ref params
             continue;
         }
         if (!HiAppEventAniHelper::AddAppEventPackParam(env, param, appEventPack)) {
+            result_ = ErrorCode::ERROR_INVALID_PARAM_VALUE_TYPE;
             return false;
         }
     }
@@ -770,6 +788,21 @@ static bool IsValidFilters(ani_env *env, ani_ref filtersRef, int32_t& errCode)
 
 static bool IsValidWatcher(ani_env *env, ani_object watcher, int32_t& errCode)
 {
+    if (env == nullptr) {
+        errCode = ERR_PARAM;
+        return false;
+    }
+    if (watcher == nullptr || HiAppEventAniUtil::IsRefUndefined(env, watcher) ||
+        HiAppEventAniUtil::IsRefNull(env, watcher)) {
+        HiAppEventAniUtil::ThrowAniError(env, ERR_PARAM, HiAppEventAniUtil::CreateErrMsg("watcher"));
+        errCode = ERR_PARAM;
+        return false;
+    }
+    if (HiAppEventAniUtil::GetArgType(env, watcher) != AniArgsType::ANI_OBJECT) {
+        HiAppEventAniUtil::ThrowAniError(env, ERR_PARAM, HiAppEventAniUtil::CreateErrMsg("watcher", "Watcher"));
+        errCode = ERR_PARAM;
+        return false;
+    }
     return IsValidName(env, HiAppEventAniUtil::GetProperty(env, watcher, WATCHER_NAME), errCode)
         && IsValidFilters(env, HiAppEventAniUtil::GetProperty(env, watcher, APPEVENT_FILTERS), errCode);
 }
@@ -853,7 +886,7 @@ static bool GetCondition(ani_env *env, ani_object watcher, TriggerCondition& res
     resCond.size = size;
 
     int timeout = GetConditionValue(env, cond, COND_PROPS[index++]);
-    if (timeout < 0) {
+    if (timeout < 0 || timeout > INT_MAX / HiAppEvent::TIMEOUT_STEP) {
         HiAppEventAniUtil::ThrowAniError(env, ERR_INVALID_COND_TIMEOUT, "Invalid timeout value.");
         return false;
     }

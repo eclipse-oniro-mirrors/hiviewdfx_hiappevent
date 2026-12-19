@@ -57,6 +57,7 @@ constexpr char CLASS_NAME_LONG[] = "std.core.Long";
 constexpr char CLASS_NAME_BOOLEAN[] = "std.core.Boolean";
 constexpr char CLASS_NAME_DOUBLE[] = "std.core.Double";
 constexpr char CLASS_NAME_STRING[] = "std.core.String";
+constexpr char CLASS_NAME_OBJECT[] = "std.core.Object";
 constexpr char CLASS_NAME_ARRAY[] = "std.core.Array";
 constexpr char CLASS_NAME_SET[] = "std.core.Set";
 constexpr char FUNC_NAME_GETLONG[] = "getLong";

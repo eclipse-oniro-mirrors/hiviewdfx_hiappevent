@@ -661,6 +661,9 @@ napi_value CreateValueByJsonStr(napi_env env, const std::string& jsonStr)
 
 napi_value CreateEventInfo(napi_env env, std::shared_ptr<AppEventPack> event)
 {
+    if (env == nullptr || event == nullptr) {
+        return nullptr;
+    }
     napi_value obj = CreateObject(env);
     SetNamedProperty(env, obj, DOMAIN_PROPERTY, CreateString(env, event->GetDomain()));
     SetNamedProperty(env, obj, NAME_PROPERTY, CreateString(env, event->GetName()));

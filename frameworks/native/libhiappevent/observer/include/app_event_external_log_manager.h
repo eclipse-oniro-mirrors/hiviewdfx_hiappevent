@@ -36,6 +36,7 @@ public:
     static AppEventExternalLogManager& GetInstance();
 
     bool RegisterCallback(std::shared_ptr<ExternalLogManagerCallback> callback);
+    bool UnregisterCallback(const std::shared_ptr<ExternalLogManagerCallback>& callback);
     bool IsRegistered();
     void CheckCapacity();
 
