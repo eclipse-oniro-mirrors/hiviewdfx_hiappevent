@@ -14,7 +14,9 @@
  */
 #include "main_thread_jank_policy.h"
 
+#include "app_event_stat.h"
 #include "event_policy_utils.h"
+#include "hiappevent_base.h"
 #include "xcollie/watchdog.h"
 
 #undef LOG_DOMAIN
@@ -27,13 +29,17 @@ namespace OHOS {
 namespace HiviewDFX {
 namespace {
 constexpr int INVALID_PARAM = -1;
+constexpr const char* const MAIN_THREAD_JANK_CONFIG_NAME = "MAIN_THREAD_JANK";
+constexpr const char* const EVENT_HANDLER_DUMP_TS_CONFIG = "enableEventHandlerDump";
+constexpr const char* const EVENT_HANDLER_DUMP_C_CONFIG = "enable_event_handler_dump";
+constexpr int32_t CONFIG_BOOL_ENUM_BOUNDARY = 1;
 
 std::map<std::string, std::string> UnifiedCAndTsParamNames(const std::map<std::string, std::string>& configMap)
 {
     std::map<std::string, std::string> paramTs2CMap = {
         {"logType", "log_type"}, {"ignoreStartupTime", "ignore_startup_time"}, {"sampleInterval", "sample_interval"},
         {"sampleCount", "sample_count"}, {"reportTimesPerApp", "report_times_per_app"},
-        {"autoStopSampling", "auto_stop_sampling"}, {"enableEventHandlerDump", "enable_event_handler_dump"}
+        {"autoStopSampling", "auto_stop_sampling"}, {EVENT_HANDLER_DUMP_TS_CONFIG, EVENT_HANDLER_DUMP_C_CONFIG}
     };
     std::map<std::string, std::string> unifiedConfigMap;
     for (const auto& config : configMap) {
@@ -51,7 +57,15 @@ std::map<std::string, std::string> UnifiedCAndTsParamNames(const std::map<std::s
 int MainThreadJankPolicy::SetEventPolicy(const std::map<std::string, std::string>& configMap)
 {
     auto unifiedConfigMap = UnifiedCAndTsParamNames(configMap);
-    return Watchdog::GetInstance().ConfigEventPolicy(unifiedConfigMap);
+    int rtn = Watchdog::GetInstance().ConfigEventPolicy(unifiedConfigMap);
+    if (rtn == ErrorCode::HIAPPEVENT_VERIFY_SUCCESSFUL) {
+        auto it = unifiedConfigMap.find(EVENT_HANDLER_DUMP_C_CONFIG);
+        if (it != unifiedConfigMap.end()) {
+            AppEventStat::RecordConfigEnumStat(MAIN_THREAD_JANK_CONFIG_NAME, EVENT_HANDLER_DUMP_TS_CONFIG,
+                it->second == "true" ? 1 : 0, CONFIG_BOOL_ENUM_BOUNDARY);
+        }
+    }
+    return rtn;
 }
 
 int MainThreadJankPolicy::SetEventPolicy(const std::map<uint8_t, uint32_t>& configMap)
