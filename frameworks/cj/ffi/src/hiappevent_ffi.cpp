@@ -57,7 +57,7 @@ int CheckCondition(TriggerCondition &cond, CTriggerCondition triggerCondition)
         ret = ERR_INVALID_COND_SIZE;
         return ret;
     }
-    if (triggerCondition.timeOut * HiAppEvent::TIMEOUT_STEP < 0) {
+    if (triggerCondition.timeOut < 0 || triggerCondition.timeOut > INT_MAX / HiAppEvent::TIMEOUT_STEP) {
         ret = ERR_INVALID_COND_TIMEOUT;
         return ret;
     }

@@ -27,6 +27,12 @@ namespace HiAppEvent {
 void FreeCParameters(CParameters par)
 {
     free(par.key);
+    if (par.valueType == TYPE_ARRSTRING && par.value != nullptr && par.size > 0) {
+        char** arrStr = static_cast<char**>(par.value);
+        for (int64_t i = 0; i < par.size; i++) {
+            free(arrStr[i]);
+        }
+    }
     free(par.value);
 }
 
@@ -61,6 +67,7 @@ WatcherContext::~WatcherContext()
 
 AppEventWatcherImpl::~AppEventWatcherImpl()
 {
+    std::lock_guard<std::mutex> lock(contextMutex_);
     if (context_ != nullptr) {
         delete context_;
         context_ = nullptr;
@@ -74,18 +81,22 @@ AppEventWatcherImpl::AppEventWatcherImpl(
 
 void AppEventWatcherImpl::InitTrigger(void (*callbackRef)(int, int, int64_t))
 {
+    bool isNewContext = false;
     if (context_ == nullptr) {
         context_ = new(std::nothrow) WatcherContext();
         if (context_ == nullptr) {
             LOGE("InitTrigger is failed, context_ is null");
             return;
         }
+        isNewContext = true;
     }
     if (context_->triggerContext == nullptr) {
         context_->triggerContext = new(std::nothrow) OnTriggerContext();
         if (context_->triggerContext == nullptr) {
-            delete context_;
-            context_ = nullptr;
+            if (isNewContext) {
+                delete context_;
+                context_ = nullptr;
+            }
             LOGE("InitTrigger is failed, context_->triggerContext is null");
             return;
         }
@@ -95,18 +106,23 @@ void AppEventWatcherImpl::InitTrigger(void (*callbackRef)(int, int, int64_t))
 
 void AppEventWatcherImpl::InitHolder(const sptr<AppEventPackageHolderImpl>& holder)
 {
+    std::lock_guard<std::mutex> lock(contextMutex_);
+    bool isNewContext = false;
     if (context_ == nullptr) {
         context_ = new(std::nothrow) WatcherContext();
         if (context_ == nullptr) {
             LOGE("InitHolder is failed, context_ is null");
             return;
         }
+        isNewContext = true;
     }
     if (context_->triggerContext == nullptr) {
         context_->triggerContext = new(std::nothrow) OnTriggerContext();
         if (context_->triggerContext == nullptr) {
-            delete context_;
-            context_ = nullptr;
+            if (isNewContext) {
+                delete context_;
+                context_ = nullptr;
+            }
             LOGE("InitHolder is failed, context_->triggerContext is null");
             return;
         }
@@ -116,18 +132,22 @@ void AppEventWatcherImpl::InitHolder(const sptr<AppEventPackageHolderImpl>& hold
 
 void AppEventWatcherImpl::InitReceiver(void (*callbackRef)(char*, CArrRetAppEventGroup))
 {
+    bool isNewContext = false;
     if (context_ == nullptr) {
         context_ = new(std::nothrow) WatcherContext();
         if (context_ == nullptr) {
             LOGE("context_ is null");
             return;
         }
+        isNewContext = true;
     }
     if (context_->receiveContext == nullptr) {
         context_->receiveContext = new(std::nothrow) OnReceiveContext();
         if (context_->receiveContext == nullptr) {
-            delete context_;
-            context_ = nullptr;
+            if (isNewContext) {
+                delete context_;
+                context_ = nullptr;
+            }
             LOGE("context_->receiveContext is null");
             return;
         }
@@ -393,7 +413,7 @@ CArrParameters CreateValueByJsonStr(const std::string& jsonStr)
 
     auto eventNameList = jsonValue.getMemberNames();
     pameters.size = static_cast<int64_t>(eventNameList.size());
-    CParameters* retValue = static_cast<CParameters*>(malloc(sizeof(CParameters) * pameters.size));
+    CParameters* retValue = static_cast<CParameters*>(calloc(pameters.size, sizeof(CParameters)));
     if (retValue == nullptr) {
         LOGE("malloc is failed");
         return pameters;
@@ -422,6 +442,7 @@ void FreeRetValue(RetAppEventGroup* retValue, size_t index)
         for (int64_t j = 0; j < retValue[i].appEventInfos.size; j++) {
             FreeCAppEventInfo(retValue[i].appEventInfos.head[j]);
         }
+        free(retValue[i].appEventInfos.head);
     }
     free(retValue);
     LOGE("malloc is failed");
@@ -476,6 +497,7 @@ CArrRetAppEventGroup getEventGroups(const std::vector<std::shared_ptr<OHOS::Hivi
 
 void AppEventWatcherImpl::OnEvents(const std::vector<std::shared_ptr<OHOS::HiviewDFX::AppEventPack>>& events)
 {
+    std::lock_guard<std::mutex> lock(contextMutex_);
     if (context_ == nullptr || context_->receiveContext == nullptr) {
         LOGE("onReceive context is null");
         return;
@@ -491,7 +513,7 @@ void AppEventWatcherImpl::OnEvents(const std::vector<std::shared_ptr<OHOS::Hivie
     }
     char* cjDomain = MallocCString(context_->receiveContext->domain);
     if (cjDomain == nullptr) {
-        free(eventGroups.head);
+        FreeRetValue(eventGroups.head, eventGroups.size);
         LOGE("malloc is failed");
         return;
     }
@@ -500,6 +522,7 @@ void AppEventWatcherImpl::OnEvents(const std::vector<std::shared_ptr<OHOS::Hivie
 
 void AppEventWatcherImpl::OnTrigger(const HiviewDFX::TriggerCondition& triggerCond)
 {
+    std::lock_guard<std::mutex> lock(contextMutex_);
     if (context_ == nullptr || context_->triggerContext == nullptr) {
         LOGE("onTrigger context is null");
         return;
@@ -516,6 +539,7 @@ void AppEventWatcherImpl::OnTrigger(const HiviewDFX::TriggerCondition& triggerCo
 
 bool AppEventWatcherImpl::IsRealTimeEvent(std::shared_ptr<OHOS::HiviewDFX::AppEventPack> event)
 {
+    std::lock_guard<std::mutex> lock(contextMutex_);
     return (context_ != nullptr && context_->receiveContext != nullptr);
 }
 } // HiAppEvent
