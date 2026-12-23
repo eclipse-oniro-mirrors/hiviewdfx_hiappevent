@@ -18,7 +18,6 @@
 
 #include <vector>
 #include <functional>
-#include <mutex>
 
 #include "appevent_packageholder_impl.h"
 #include "app_event_watcher.h"
@@ -42,8 +41,6 @@ constexpr uint8_t TYPE_ARRINT64 = 9;
 
 struct OnTriggerContext {
     ~OnTriggerContext() = default;
-    int row = 0;
-    int size = 0;
     std::function<void(int, int, int64_t)> onTrigger = nullptr;
     sptr<AppEventPackageHolderImpl> holder = nullptr;
 };
@@ -51,8 +48,6 @@ struct OnTriggerContext {
 struct OnReceiveContext {
     ~OnReceiveContext() = default;
     std::function<void(char*, CArrRetAppEventGroup)> onReceive = nullptr;
-    std::string domain = "";
-    std::vector<std::shared_ptr<OHOS::HiviewDFX::AppEventPack>> events;
 };
 
 struct WatcherContext {
@@ -77,7 +72,6 @@ protected:
     void OnTrigger(const HiviewDFX::TriggerCondition& triggerCond) override;
 private:
     WatcherContext* context_;
-    std::mutex contextMutex_;
 };
 } // HiAppEvent
 } // CJSystemapi
