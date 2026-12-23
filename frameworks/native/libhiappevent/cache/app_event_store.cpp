@@ -547,6 +547,11 @@ int AppEventStore::QueryEvents(std::vector<std::shared_ptr<AppEventPack>>& event
             CustomEventParamDao::Query(dbStore_, params, CustomEvent(event->GetRunningId(), event->GetDomain(), ""));
             CustomEventParamDao::Query(dbStore_, params,
                 CustomEvent(event->GetRunningId(), event->GetDomain(), event->GetName()));
+            /*
+             * The param_key/param_value fields in the custom_event_params table have already
+             * been JSON-escape validated on the write path (VerifyCustomEventParams), so the
+             * params queried from the db satisfy the JSON-escape requirement of AddCustomParams.
+             */
             event->AddCustomParams(params);
             events.emplace_back(event);
             ret = resultSet->GoToNextRow();
@@ -572,6 +577,11 @@ int AppEventStore::QueryCustomParamsAdd2EventPack(std::shared_ptr<AppEventPack> 
             HILOG_WARN(LOG_CORE, "the event(%{public}s) current runningId is %{public}s, the custom param is empty.",
                 event->GetName().c_str(), event->GetRunningId().c_str());
         }
+        /*
+         * The param_key/param_value fields in the custom_event_params table have already been
+         * JSON-escape validated on the write path (VerifyCustomEventParams), so the params
+         * queried from the db satisfy the JSON-escape requirement of AddCustomParams.
+         */
         event->AddCustomParams(params);
         return DB_SUCC;
     };

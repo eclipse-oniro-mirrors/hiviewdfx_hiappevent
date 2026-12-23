@@ -75,6 +75,10 @@ std::string GetValueStr(double value)
     return TrimRightZero(std::to_string(value));
 }
 
+/*
+ * The value is expected to have already been JSON-escaped by the verify layer
+ * (EscapeStringValue); this function only wraps it with quotes, without escaping.
+ */
 std::string GetValueStr(const std::string& value)
 {
     return "\"" + value + "\"";
@@ -432,6 +436,10 @@ void AppEventPack::AddParamsToJsonString(std::stringstream& jsonStr) const
     jsonStr.seekp(-1, std::ios_base::end); // -1 for delete ','
 }
 
+/*
+ * The value of each exported param is a JSON value fragment that has already been escaped;
+ * it is stored in the param_value column as is and spliced back on query.
+ */
 void AppEventPack::GetCustomParams(std::vector<CustomEventParam>& customParams) const
 {
     for (const auto& param : baseParams_) {

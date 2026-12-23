@@ -39,7 +39,7 @@ constexpr const char* FIELD_TRACE_ID = "trace_id";
 constexpr const char* FIELD_SPAN_ID = "span_id";
 constexpr const char* FIELD_PSPAN_ID = "pspan_id";
 constexpr const char* FIELD_TRACE_FLAG = "trace_flag";
-constexpr const char* FIELD_PARAMS = "params";
+constexpr const char* FIELD_PARAMS = "params"; // JSON text whose string values are already escaped
 constexpr const char* FIELD_SIZE = "size";
 constexpr const char* FIELD_RUNNING_ID = "running_id";
 } // namespace Events
@@ -98,7 +98,7 @@ const std::string FIELD_RUNNING_ID = "running_id";
 const std::string FIELD_DOMAIN = "domain";
 const std::string FIELD_NAME = "name";
 const std::string FIELD_PARAM_KEY = "param_key";
-const std::string FIELD_PARAM_VALUE = "param_value";
+const std::string FIELD_PARAM_VALUE = "param_value"; // JSON value fragment already escaped
 const std::string FIELD_PARAM_TYPE = "param_type";
 } // namespace CustomEventParams
 
