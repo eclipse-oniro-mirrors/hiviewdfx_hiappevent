@@ -67,7 +67,6 @@ WatcherContext::~WatcherContext()
 
 AppEventWatcherImpl::~AppEventWatcherImpl()
 {
-    std::lock_guard<std::mutex> lock(contextMutex_);
     if (context_ != nullptr) {
         delete context_;
         context_ = nullptr;
@@ -106,7 +105,6 @@ void AppEventWatcherImpl::InitTrigger(void (*callbackRef)(int, int, int64_t))
 
 void AppEventWatcherImpl::InitHolder(const sptr<AppEventPackageHolderImpl>& holder)
 {
-    std::lock_guard<std::mutex> lock(contextMutex_);
     bool isNewContext = false;
     if (context_ == nullptr) {
         context_ = new(std::nothrow) WatcherContext();
@@ -497,7 +495,6 @@ CArrRetAppEventGroup getEventGroups(const std::vector<std::shared_ptr<OHOS::Hivi
 
 void AppEventWatcherImpl::OnEvents(const std::vector<std::shared_ptr<OHOS::HiviewDFX::AppEventPack>>& events)
 {
-    std::lock_guard<std::mutex> lock(contextMutex_);
     if (context_ == nullptr || context_->receiveContext == nullptr) {
         LOGE("onReceive context is null");
         return;
@@ -505,13 +502,11 @@ void AppEventWatcherImpl::OnEvents(const std::vector<std::shared_ptr<OHOS::Hivie
     if (events.empty()) {
         return;
     }
-    context_->receiveContext->domain = events[0]->GetDomain();
-    context_->receiveContext->events = events;
     CArrRetAppEventGroup eventGroups = getEventGroups(events);
     if (eventGroups.head == nullptr) {
         return;
     }
-    char* cjDomain = MallocCString(context_->receiveContext->domain);
+    char* cjDomain = MallocCString(events[0]->GetDomain());
     if (cjDomain == nullptr) {
         FreeRetValue(eventGroups.head, eventGroups.size);
         LOGE("malloc is failed");
@@ -522,7 +517,6 @@ void AppEventWatcherImpl::OnEvents(const std::vector<std::shared_ptr<OHOS::Hivie
 
 void AppEventWatcherImpl::OnTrigger(const HiviewDFX::TriggerCondition& triggerCond)
 {
-    std::lock_guard<std::mutex> lock(contextMutex_);
     if (context_ == nullptr || context_->triggerContext == nullptr) {
         LOGE("onTrigger context is null");
         return;
@@ -531,15 +525,12 @@ void AppEventWatcherImpl::OnTrigger(const HiviewDFX::TriggerCondition& triggerCo
         LOGE("onTrigger holder is null");
         return;
     }
-    context_->triggerContext->row = triggerCond.row;
-    context_->triggerContext->size = triggerCond.size;
     context_->triggerContext->onTrigger(triggerCond.row, triggerCond.size,
                                         context_->triggerContext->holder->GetID());
 }
 
 bool AppEventWatcherImpl::IsRealTimeEvent(std::shared_ptr<OHOS::HiviewDFX::AppEventPack> event)
 {
-    std::lock_guard<std::mutex> lock(contextMutex_);
     return (context_ != nullptr && context_->receiveContext != nullptr);
 }
 } // HiAppEvent

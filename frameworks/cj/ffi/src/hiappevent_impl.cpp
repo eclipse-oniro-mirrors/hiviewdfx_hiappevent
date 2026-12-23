@@ -224,16 +224,16 @@ std::tuple<int, int64_t> HiAppEventImpl::addWatcher(const std::string& name,
     if (callbackOnReceiveRef != (void*)-1) {
         watcherPtr->InitReceiver(callbackOnReceiveRef);
     }
-    int64_t observerSeq = AppEventObserverFacade::AddWatcher(watcherPtr);
-    if (observerSeq <= 0) {
-        LOGE("invalid observer sequence");
-        return {ERR_CODE_PARAM_INVALID, -1};
-    }
     auto holder = OHOS::FFI::FFIData::Create<AppEventPackageHolderImpl>(name, -1);
     if (holder == nullptr) {
         return {ERR_PARAM, -1};
     }
     watcherPtr->InitHolder(holder);
+    int64_t observerSeq = AppEventObserverFacade::AddWatcher(watcherPtr);
+    if (observerSeq <= 0) {
+        LOGE("invalid observer sequence");
+        return {ERR_CODE_PARAM_INVALID, -1};
+    }
     return {SUCCESS_CODE, holder->GetID()};
 }
 
