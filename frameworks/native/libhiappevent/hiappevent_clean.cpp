@@ -15,6 +15,7 @@
 
 #include "hiappevent_clean.h"
 
+#include <algorithm>
 #include <array>
 #include <memory>
 #include <mutex>
@@ -70,14 +71,19 @@ bool ReleaseSomeStorageSpace(const std::string& dir, uint64_t maxSize)
     AppEventDbCleaner dbCleaner(dir);
     AppEventLogCleaner logCleaner(dir);
     std::array<AppEventCleaner*, CLEANERS_LEN> cleaners = { &dbCleaner, &logCleaner };
-    auto curSize = GetCurStorageSize(dir);
+    uint64_t curSize = GetCurStorageSize(dir);
+    if (curSize <= maxSize) {
+        return true;
+    }
+    uint64_t needSize = curSize - maxSize;
     for (auto it = cleaners.rbegin(); it != cleaners.rend(); ++it) { // clear the log space first
-        curSize = (*it)->ClearSpace(curSize, maxSize);
-        if (curSize <= maxSize) {
+        uint64_t releaseSize = (*it)->ClearSpace(needSize);
+        if (releaseSize >= needSize) {
             return true;
         }
+        needSize -= releaseSize;
     }
-    return curSize <= maxSize;
+    return false;
 }
 
 void ClearData(const std::string& dir)

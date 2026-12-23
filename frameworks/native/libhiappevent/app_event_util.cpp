@@ -78,7 +78,7 @@ void ReportAppEventReceive(const std::vector<std::shared_ptr<AppEventPack>>& app
         if (!EventJsonUtil::GetJsonObjectFromJsonString(eventJson, paramString) ||
             !eventJson.isMember("external_log") || !eventJson["external_log"].isArray()) {
             HILOG_WARN(LOG_CORE, "parse event detail info failed, please check the style of json");
-            return;
+            continue;
         }
         std::string bundleName = EventJsonUtil::ParseString(eventJson, "bundle_name");
         std::string bundleVersion = EventJsonUtil::ParseString(eventJson, "bundle_version");

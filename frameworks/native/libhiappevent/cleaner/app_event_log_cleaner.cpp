@@ -34,7 +34,7 @@ uint64_t AppEventLogCleaner::GetFilesSize()
     return FileUtil::GetDirSize(path_);
 }
 
-uint64_t AppEventLogCleaner::ClearSpace(uint64_t curSize, uint64_t maxSize)
+uint64_t AppEventLogCleaner::ClearSpace(uint64_t needSize)
 {
     HILOG_INFO(LOG_CORE, "start to clear the space occupied by log files");
     std::vector<std::string> files;
@@ -43,8 +43,8 @@ uint64_t AppEventLogCleaner::ClearSpace(uint64_t curSize, uint64_t maxSize)
     // delete log files one by one based on the timestamp order of the file name
     sort(files.begin(), files.end());
 
-    uint64_t nowSize = curSize;
-    while (!files.empty() && nowSize > maxSize) {
+    uint64_t releaseSize = 0;
+    while (!files.empty() && releaseSize < needSize) {
         std::string delFile = files[0];
         files.erase(files.begin());
         if (!FileUtil::IsFileExists(delFile)) {
@@ -56,9 +56,9 @@ uint64_t AppEventLogCleaner::ClearSpace(uint64_t curSize, uint64_t maxSize)
             HILOG_ERROR(LOG_CORE, "failed to remove the log file, errno=%{public}d", errno);
             continue;
         }
-        nowSize -= std::min(delFileSize, nowSize);
+        releaseSize += delFileSize;
     }
-    return nowSize;
+    return releaseSize;
 }
 
 void AppEventLogCleaner::ClearData()

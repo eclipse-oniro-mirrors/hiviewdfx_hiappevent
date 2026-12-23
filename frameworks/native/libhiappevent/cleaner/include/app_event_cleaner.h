@@ -26,7 +26,7 @@ public:
     AppEventCleaner(const std::string& path) : path_(path) {}
     virtual ~AppEventCleaner() {}
     virtual uint64_t GetFilesSize() = 0;
-    virtual uint64_t ClearSpace(uint64_t curSize, uint64_t maxSize) = 0;
+    virtual uint64_t ClearSpace(uint64_t needSize) = 0;
     virtual void ClearData() = 0;
 
 protected:

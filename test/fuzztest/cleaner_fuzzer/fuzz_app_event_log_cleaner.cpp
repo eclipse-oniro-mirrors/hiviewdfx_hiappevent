@@ -21,7 +21,6 @@
 namespace {
 constexpr uint64_t BYTES_PER_KB = 1024;
 constexpr size_t MIN_FUZZ_DATA_SIZE = 1;
-constexpr int SECOND_DATA_INDEX = 1;
 }
 
 void FuzzAppEventLogCleaner(const uint8_t* data, size_t size)
@@ -31,6 +30,6 @@ void FuzzAppEventLogCleaner(const uint8_t* data, size_t size)
     }
     OHOS::HiviewDFX::AppEventLogCleaner c("/data/test/fuzz/hiappevent/");
     c.GetFilesSize();
-    c.ClearSpace(static_cast<uint64_t>(data[0]) * BYTES_PER_KB, static_cast<uint64_t>(data[SECOND_DATA_INDEX % size]) * BYTES_PER_KB);
+    c.ClearSpace(static_cast<uint64_t>(data[0]) * BYTES_PER_KB);
     c.ClearData();
 }

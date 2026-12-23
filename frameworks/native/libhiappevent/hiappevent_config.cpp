@@ -15,6 +15,7 @@
 #include "hiappevent_config.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cinttypes>
 #include <cstdlib>
 #include <mutex>
@@ -76,6 +77,14 @@ std::string TransUpperToUnderscoreAndLower(const std::string& str)
     return ss.str();
 }
 
+void ToLowerString(std::string& str)
+{
+    std::transform(str.begin(), str.end(), str.begin(),
+        [] (unsigned char c) {
+            return static_cast<char>(std::tolower(c));
+        });
+}
+
 sptr<OHOS::StorageManager::IStorageManager> GetStorageMgr()
 {
     auto systemAbilityManager = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
@@ -108,13 +117,13 @@ bool HiAppEventConfig::SetConfigurationItem(std::string name, std::string value)
         HILOG_ERROR(LOG_CORE, "item name can not be empty.");
         return false;
     }
-    std::transform(name.begin(), name.end(), name.begin(), ::tolower);
+    ToLowerString(name);
 
     if (value == "") {
         HILOG_ERROR(LOG_CORE, "item value can not be empty.");
         return false;
     }
-    std::transform(value.begin(), value.end(), value.begin(), ::tolower);
+    ToLowerString(value);
 
     if (name == DISABLE) {
         return SetDisableItem(value);

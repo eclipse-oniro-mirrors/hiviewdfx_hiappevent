@@ -72,14 +72,16 @@ uint64_t AppEventDbCleaner::GetFilesSize()
     return FileUtil::GetFileSize(path_ + DATABASE_NAME);
 }
 
-uint64_t AppEventDbCleaner::ClearSpace(uint64_t curSize, uint64_t maxSize)
+uint64_t AppEventDbCleaner::ClearSpace(uint64_t needSize)
 {
     HILOG_INFO(LOG_CORE, "start to clear the space occupied by database files");
-    if (curSize <= maxSize) {
-        return curSize;
+    if (needSize == 0) {
+        return 0;
     }
+    uint64_t oldSize = GetFilesSize();
     ClearHistoryData();
-    return 0;
+    uint64_t newSize = GetFilesSize();
+    return oldSize > newSize ? oldSize - newSize : 0;
 }
 
 void AppEventDbCleaner::ClearData()
