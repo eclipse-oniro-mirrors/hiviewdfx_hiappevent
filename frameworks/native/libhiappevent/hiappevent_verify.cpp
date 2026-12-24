@@ -86,6 +86,10 @@ bool CheckParamName(const std::string& paramName)
     return IsValidName(paramName, MAX_LENGTH_OF_PARAM_NAME);
 }
 
+/*
+ * Escapes the string value in place. After this, the value kept in baseParams_ is the escaped
+ * text, which is stored in the params column of the events table as part of the params JSON.
+ */
 void EscapeStringValue(std::string &value)
 {
     std::string escapeValue;

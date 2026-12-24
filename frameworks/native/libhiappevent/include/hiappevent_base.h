@@ -203,6 +203,12 @@ public:
     void AddParam(const std::string& key, const std::vector<double>& ds);
     void AddParam(const std::string& key, const std::vector<const char*>& cps);
     void AddParam(const std::string& key, const std::vector<std::string>& strs);
+    /*
+     * Adds custom params to the event params text. Each key and value in customParams must be
+     * JSON-escape compliant: the key must be a valid JSON member name (no unescaped quotes or
+     * backslashes), and the value must be an already-escaped JSON value fragment (e.g. read from
+     * the param_value column); both are spliced into the JSON text without further escaping.
+     */
     void AddCustomParams(const std::unordered_map<std::string, std::string>& customParams);
 
     int64_t GetSeq() const;
@@ -218,6 +224,10 @@ public:
     int64_t GetPspanId() const;
     int GetTraceFlag() const;
     std::string GetEventStr() const;
+    /*
+     * Returns a JSON object text whose string values have already been JSON-escaped;
+     * consumers must parse it as JSON and must not escape it again
+     */
     std::string GetParamStr() const;
     std::string GetRunningId() const;
     std::list<AppEventParam> GetBaseParams() const;
@@ -238,6 +248,10 @@ public:
     void SetTraceFlag(int traceFlag);
     void SetRunningId(const std::string& runningId);
     void SetBaseParams(const std::list<AppEventParam>& baseParams);
+    /*
+     * Sets the params text. The paramStr must be an escaped JSON object text, e.g. the value
+     * read from the params column, or the output of a JSON writer (whose values are escaped).
+     */
     void SetParamStr(const std::string& paramStr);
     void SetExternalLogManager(const ExternalLogManager& externalLogManager);
 
@@ -269,7 +283,13 @@ private:
     int64_t pspanId_ = 0;
     int traceFlag_ = 0;
     std::string runningId_;
+    /*
+     * Base params of the event. STRING/STRVECTOR values that have passed VerifyAppEvent are
+     * JSON-escaped in place by the verify layer (EscapeStringValue); serialization splices
+     * them directly into the JSON text without escaping again.
+     */
     std::list<AppEventParam> baseParams_;
+    // JSON-escaped params text; non-empty if serialized from baseParams_ or set from the db
     std::string paramStr_;
     ExternalLogManager externalLogManager_;
 };
