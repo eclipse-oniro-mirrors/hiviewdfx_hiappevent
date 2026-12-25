@@ -96,8 +96,7 @@ private:
     std::shared_ptr<ffrt::queue> queue_ = nullptr;
     std::shared_ptr<AppStateCallback> appStateCallback_;
     std::shared_ptr<OsEventListener> listener_ = nullptr;
-    bool isTimeoutTaskExist_ = false;
-    std::mutex isTimeoutTaskExistMutex_;
+    std::atomic<bool> isTimeoutTaskExist_ = false;
     std::atomic<bool> isFirstAddProcessor_ = true;
     std::atomic<bool> isDbInit_ = false;
     std::atomic<ffrt_timer_t> refreshTimer_ = ffrt_error;
