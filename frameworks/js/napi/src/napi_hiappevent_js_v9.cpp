@@ -45,6 +45,7 @@ namespace {
 constexpr size_t MAX_PARAM_NUM = 4;
 constexpr int WRITE_SUCCESS = 0;
 constexpr int WRITE_FAILED = 1;
+constexpr int32_t REG_LOG_MGR_RETCODE_UNKNOWN = 0;
 constexpr int32_t REG_LOG_MGR_RETCODE_INVALID_PARAM = 1;
 constexpr int32_t REG_LOG_MGR_RETCODE_ALREADY_REGISTERED = 2;
 constexpr int32_t MAX_REG_LOG_MGR_RETCODE = REG_LOG_MGR_RETCODE_ALREADY_REGISTERED;
@@ -405,14 +406,21 @@ static napi_value RegisterExternalLogManager(napi_env env, napi_callback_info in
         stat.SetErrorCode(REG_LOG_MGR_RETCODE_INVALID_PARAM);
         return nullptr;
     }
-    if (AppEventExternalLogManager::GetInstance().IsRegistered()) {
+    auto logMgr = std::make_shared<NapiExternalLogMgr>();
+    logMgr->InitCallback(env, params[0]);
+    if (!AppEventExternalLogManager::GetInstance().RegisterCallback(logMgr)) {
         stat.SetErrorCode(REG_LOG_MGR_RETCODE_ALREADY_REGISTERED);
         NapiUtil::ThrowErrorMsgWithIntCode(env, NapiError::ERR_LOG_MANAGER_ALREADY_REGISTERED);
         return nullptr;
     }
-    auto logMgr = std::make_shared<NapiExternalLogMgr>();
-    logMgr->InitCallback(env, params[0]);
-    AppEventExternalLogManager::GetInstance().RegisterCallback(logMgr);
+    if (!logMgr->RegisterEnvCleanupHook(env, logMgr)) {
+        if (!AppEventExternalLogManager::GetInstance().UnregisterCallback(logMgr)) {
+            HILOG_ERROR(LOG_CORE, "failed to unregister external log callback.");
+        }
+        stat.SetErrorCode(REG_LOG_MGR_RETCODE_UNKNOWN);
+        NapiUtil::ThrowError(env, NapiError::ERR_PARAM, "Failed to register external log manager.");
+        return nullptr;
+    }
     return NapiUtil::CreateUndefined(env);
 }
  

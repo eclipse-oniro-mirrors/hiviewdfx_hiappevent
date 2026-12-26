@@ -33,6 +33,7 @@ enum AniArgsType : int8_t {
     ANI_STRING = 4,
     ANI_NULL = 5,
     ANI_UNDEFINED = 6,
+    ANI_OBJECT = 7,
 };
 
 enum EventTypeAni : int8_t {
@@ -48,6 +49,7 @@ public:
     static std::string CreateErrMsg(const std::string &name, const std::string &type);
     static bool IsArray(ani_env *env, ani_object object);
     static bool IsRefUndefined(ani_env *env, ani_ref ref);
+    static bool IsRefNull(ani_env *env, ani_ref ref);
     static std::string ParseStringValue(ani_env *env, ani_ref aniStrRef);
     static int32_t ParseIntValue(ani_env *env, ani_ref elementRef);
     static int64_t ParseLongValue(ani_env *env, ani_ref elementRef);

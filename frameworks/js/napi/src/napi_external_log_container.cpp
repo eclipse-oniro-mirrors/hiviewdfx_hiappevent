@@ -128,8 +128,8 @@ napi_value NapiExternalLogContainer::NapiGetAllLogs(napi_env env, napi_callback_
             nullptr, nullptr);
         if (status == napi_ok) {
             wrapper.release();
+            NapiUtil::SetElement(env, result, index++, wrapperObj);
         }
-        NapiUtil::SetElement(env, result, index++, wrapperObj);
     }
     return result;
 }

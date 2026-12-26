@@ -145,11 +145,12 @@ ani_object AniExternalLogWrapper::CreateAniObject(ani_env *env, const ExternalLo
         return nullptr;
     }
     auto wrapper = std::make_unique<AniExternalLogWrapper>(info);
-    if (Wrap(env, obj, wrapper.get()) != nullptr) {
-        wrapper.release();
+    if (Wrap(env, obj, wrapper.get()) == nullptr) {
+        HILOG_ERROR(LOG_CORE, "Wrap %{public}s Failed", CLASS_NAME_EXT_LOG_WRAPPER);
+        return nullptr;
     }
+    wrapper.release();
     return obj;
 }
-
 } // namespace HiviewDFX
 } // namespace OHOS

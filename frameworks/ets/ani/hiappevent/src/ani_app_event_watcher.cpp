@@ -52,25 +52,6 @@ static ani_env* GetAniEnv(ani_vm *vm)
     return env;
 }
 
-static ani_env* AttachAniEnv(ani_vm *vm)
-{
-    ani_env *workerEnv = nullptr;
-    ani_options aniArgs {0, nullptr};
-    if (vm->AttachCurrentThread(&aniArgs, ANI_VERSION_1, &workerEnv) != ANI_OK) {
-        HILOG_ERROR(LOG_CORE, "Attach Env failed");
-        return nullptr;
-    }
-    return workerEnv;
-}
-
-static void DetachAniEnv(ani_vm *vm)
-{
-    if (vm->DetachCurrentThread() != ANI_OK) {
-        HILOG_ERROR(LOG_CORE, "Detach Env failed");
-        return;
-    }
-}
-
 void DeleteEventMappingAsync(int64_t observerSeq, const std::vector<std::shared_ptr<AppEventPack>>& events)
 {
     std::vector<int64_t> eventSeqs;

@@ -290,9 +290,11 @@ ani_object AniExternalLogContainer::CreateAniObject(ani_env *env,
         return nullptr;
     }
     auto container = std::make_unique<AniExternalLogContainer>(logInfos);
-    if (Wrap(env, obj, container.get()) != nullptr) {
-        container.release();
+    if (Wrap(env, obj, container.get()) == nullptr) {
+        HILOG_ERROR(LOG_CORE, "Wrap %{public}s Failed", CLASS_NAME_EXT_LOG_CONTAINER);
+        return nullptr;
     }
+    container.release();
     return obj;
 }
 

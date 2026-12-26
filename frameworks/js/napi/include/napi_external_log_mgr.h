@@ -28,6 +28,7 @@ namespace HiviewDFX {
 
 struct OnCapacityReachedContext {
     ~OnCapacityReachedContext();
+    void Cleanup();
     napi_env env = nullptr;
     napi_ref onCapacityReached = nullptr;
     napi_ref logManagerRef = nullptr;
@@ -39,9 +40,12 @@ public:
     ~NapiExternalLogMgr() override;
 
     void InitCallback(napi_env env, napi_value logManagerObj);
+    bool RegisterEnvCleanupHook(napi_env env, const std::shared_ptr<NapiExternalLogMgr>& logMgr);
     void OnCapacityReached(const std::vector<ExternalLogWrapperInfo>& logInfos) override;
 
 private:
+    static void OnEnvCleanup(void* arg);
+    void DisableCallback();
     std::mutex mutex_;
     std::shared_ptr<OnCapacityReachedContext> context_ = nullptr;
 };
