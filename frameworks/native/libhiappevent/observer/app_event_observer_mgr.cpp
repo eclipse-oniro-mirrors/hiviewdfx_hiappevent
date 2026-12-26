@@ -725,12 +725,8 @@ void AppEventObserverMgr::HandleEvents(std::vector<std::shared_ptr<AppEventPack>
         }
         isNeedSend |= observer->HasTimeoutCondition();
     }
-    // timeout condition > 0 and the current event row > 0, send timeout task.
-    // There can be only one timeout task.
-    std::lock_guard<std::mutex> lock(isTimeoutTaskExistMutex_);
-    if (isNeedSend && !isTimeoutTaskExist_) {
+    if (isNeedSend) {
         SendTimeoutTask();
-        isTimeoutTaskExist_ = true;
     }
 }
 
@@ -756,7 +752,7 @@ void AppEventObserverMgr::StoreEventsWithoutNotify(std::vector<std::shared_ptr<A
 
 void AppEventObserverMgr::HandleTimeout()
 {
-    std::lock_guard<std::mutex> lock(isTimeoutTaskExistMutex_);
+    isTimeoutTaskExist_.store(false);
     auto observers = GetObservers();
     bool isNeedSend = false;
     for (const auto& observer : observers) {
@@ -765,17 +761,24 @@ void AppEventObserverMgr::HandleTimeout()
     }
     if (isNeedSend) {
         SendTimeoutTask();
-    } else {
-        isTimeoutTaskExist_ = false;
     }
 }
 
 void AppEventObserverMgr::SendTimeoutTask()
 {
+    bool expected = false;
+    if (!isTimeoutTaskExist_.compare_exchange_strong(expected, true)) {
+        return;
+    }
     static auto TimeoutTimerCb = [](void*) {
         AppEventObserverMgr::GetInstance().HandleTimeout();
     };
-    timeoutTimer_.store(ffrt_timer_start(ffrt_qos_default, TIMEOUT_INTERVAL_MILLI, nullptr, TimeoutTimerCb, false));
+    ffrt_timer_t timerId = ffrt_timer_start(ffrt_qos_default, TIMEOUT_INTERVAL_MILLI, nullptr, TimeoutTimerCb, false);
+    if (timerId == ffrt_error) {
+        isTimeoutTaskExist_.store(false);
+        return;
+    }
+    timeoutTimer_.store(timerId);
 }
 
 void AppEventObserverMgr::SendRefreshFreeSizeTask()

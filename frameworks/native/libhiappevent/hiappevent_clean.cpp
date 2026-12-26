@@ -15,7 +15,6 @@
 
 #include "hiappevent_clean.h"
 
-#include <algorithm>
 #include <array>
 #include <memory>
 #include <mutex>
