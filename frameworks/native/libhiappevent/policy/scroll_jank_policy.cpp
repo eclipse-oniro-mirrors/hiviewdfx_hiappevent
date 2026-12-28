@@ -53,9 +53,9 @@ bool ChangeConfigToIntValue(const std::string& strValue, int& out)
 
 constexpr const char* PERF_MONITOR_LIB_NAME = "libperfmonitor.z.so";
 constexpr const char* SET_SCROLL_JANK_THRESHOLD_SYM = "DFX_SetScrollJankThreshold";
- 
+
 using SetScrollJankThresholdFunc = void (*)(int32_t);
- 
+
 SetScrollJankThresholdFunc GetSetScrollJankThresholdFunc()
 {
     static SetScrollJankThresholdFunc func = []() -> SetScrollJankThresholdFunc {
@@ -103,7 +103,7 @@ int ScrollJankPolicy::SetEventPolicy(const std::map<std::string, std::string>& c
     auto setFunc = GetSetScrollJankThresholdFunc();
     if (setFunc == nullptr) {
         HILOG_ERROR(LOG_CORE, "Failed to set scroll jank threshold, perf monitor is unavailable.");
-        return ErrorCode::ERROR_INVALID_PARAM_VALUE;
+        return ErrorCode::ERROR_UNKNOWN;
     }
     setFunc(threshold);
     Watchdog::GetInstance().SetScrollSampleInterval(threshold);
