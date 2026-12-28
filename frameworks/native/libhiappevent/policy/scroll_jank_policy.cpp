@@ -95,18 +95,17 @@ int ScrollJankPolicy::SetEventPolicy(const std::map<std::string, std::string>& c
             return ErrorCode::ERROR_INVALID_PARAM_VALUE;
         }
     }
+
+    int threshold = 0;
+    if (!ChangeConfigToIntValue(it->second, threshold)) {
+        return ErrorCode::ERROR_INVALID_PARAM_VALUE;
+    }
     auto setFunc = GetSetScrollJankThresholdFunc();
     if (setFunc == nullptr) {
         HILOG_ERROR(LOG_CORE, "Failed to set scroll jank threshold, perf monitor is unavailable.");
     } else {
         setFunc(threshold);
     }
-
-    int threshold = 0;
-    if (!ChangeConfigToIntValue(it->second, threshold)) {
-        return ErrorCode::ERROR_INVALID_PARAM_VALUE;
-    }
-    PerfMonitorAdapter::GetInstance().SetScrollJankThreshold(threshold);
     Watchdog::GetInstance().SetScrollSampleInterval(threshold);
     HILOG_INFO(LOG_CORE, "Set scroll jank threshold success, threshold: %{public}d.", threshold);
     return ErrorCode::HIAPPEVENT_VERIFY_SUCCESSFUL;
