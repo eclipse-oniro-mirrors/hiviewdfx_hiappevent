@@ -15,6 +15,7 @@
 #include "app_event_observer_mgr.h"
 
 #include <map>
+#include <set>
 
 #include "app_state_callback.h"
 #include "app_event.h"
@@ -62,7 +63,7 @@ constexpr const char* const WATCHER_OS_EVENT_CONFIG_NAME = "Watcher";
 constexpr const char* const WATCHER_OS_EVENT_ITEM_NAME = "OsEvent";
 enum OsEventEnum : int32_t {
     INVALID_OS_EVENT_ENUM = -1,
-    OS_EVENT_ENUM_APP_CRASH = 0,
+    OS_EVENT_ENUM_ALL = 0,
     OS_EVENT_ENUM_APP_FREEZE,
     OS_EVENT_ENUM_APP_FREEZE_WARNING,
     OS_EVENT_ENUM_APP_LAUNCH,
@@ -76,7 +77,8 @@ enum OsEventEnum : int32_t {
     OS_EVENT_ENUM_APP_KILLED,
     OS_EVENT_ENUM_AUDIO_JANK_FRAME,
     OS_EVENT_ENUM_SCROLL_ARKWEB_FLING_JANK,
-    OS_EVENT_ENUM_BOUNDARY = OS_EVENT_ENUM_SCROLL_ARKWEB_FLING_JANK,
+    OS_EVENT_ENUM_APP_CRASH,
+    OS_EVENT_ENUM_BOUNDARY = OS_EVENT_ENUM_APP_CRASH,
 };
 std::unordered_map<std::string, std::shared_ptr<AppEventPack>> g_externalLogEvents = {
     { EVENT_APP_CRASH, std::make_shared<AppEventPack>(DOMAIN_OS, EVENT_APP_CRASH, FAULT) },
@@ -129,23 +131,39 @@ OsEventEnum GetOsEventEnumValue(const std::string& eventName)
     return it->second;
 }
 
-void RecordWatcherOsEventStat(const std::shared_ptr<AppEventWatcher>& watcher)
+void RecordWatcherOsEventStat(AppEventWatcher& watcher)
 {
-    if (watcher == nullptr) {
-        return;
-    }
-    for (const auto& filter : watcher->GetFilters()) {
+    auto filters = watcher.GetFilters();
+    std::set<std::string> domainOSFilters;
+    bool isRegisterOsEvent = filters.empty();
+    for (const auto& filter : filters) {
         if (filter.domain != DOMAIN_OS) {
             continue;
         }
-        for (const auto& eventName : filter.names) {
-            OsEventEnum osEventEnum = GetOsEventEnumValue(eventName);
-            if (osEventEnum == INVALID_OS_EVENT_ENUM) {
-                continue;
-            }
-            AppEventStat::RecordConfigEnumStat(WATCHER_OS_EVENT_CONFIG_NAME, WATCHER_OS_EVENT_ITEM_NAME,
-                osEventEnum, OS_EVENT_ENUM_BOUNDARY);
+        isRegisterOsEvent = true;
+        if (filter.names.empty()) {
+            domainOSFilters.clear();
+            break;
         }
+        for (const auto& eventName : filter.names) {
+            domainOSFilters.emplace(eventName);
+        }
+    }
+    if (!isRegisterOsEvent) {
+        return;
+    }
+    if (domainOSFilters.empty()) {
+        AppEventStat::RecordConfigEnumStat(WATCHER_OS_EVENT_CONFIG_NAME, WATCHER_OS_EVENT_ITEM_NAME,
+            OS_EVENT_ENUM_ALL, OS_EVENT_ENUM_BOUNDARY);
+        return;
+    }
+    for (const auto& filterName : domainOSFilters) {
+        OsEventEnum osEventEnum = GetOsEventEnumValue(filterName);
+        if (osEventEnum == INVALID_OS_EVENT_ENUM) {
+            continue;
+        }
+        AppEventStat::RecordConfigEnumStat(WATCHER_OS_EVENT_CONFIG_NAME, WATCHER_OS_EVENT_ITEM_NAME,
+            osEventEnum, OS_EVENT_ENUM_BOUNDARY);
     }
 }
 
@@ -548,7 +566,7 @@ int64_t AppEventObserverMgr::AddWatcher(std::shared_ptr<AppEventWatcher> watcher
 
     watchers_[observerSeq] = watcher;
     HILOG_INFO(LOG_CORE, "register watcher=%{public}" PRId64 " successfully", observerSeq);
-    RecordWatcherOsEventStat(watcher);
+    RecordWatcherOsEventStat(*watcher);
     return observerSeq;
 }
 
