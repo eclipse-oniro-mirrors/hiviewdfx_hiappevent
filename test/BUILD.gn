@@ -214,6 +214,8 @@ ohos_unittest("HiAppEventNativeTest") {
 
   configs = [ ":hiappevent_config_test" ]
 
+  ldflags = [ "-Wl,--export-dynamic" ]
+  
   sources = [
     "unittest/common/native/hiappevent_config_test.cpp",
     "unittest/common/native/hiappevent_native_test.cpp",

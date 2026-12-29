@@ -13,11 +13,31 @@
  * limitations under the License.
  */
 
+#include <cstring>
+#include <dlfcn.h>
 #include <gtest/gtest.h>
 
 #include "hiappevent/hiappevent.h"
 #include "hiappevent/hiappevent_event.h"
 #include "hiappevent_base.h"
+
+extern "C" __attribute__((visibility("default"))) void DFX_SetScrollJankThreshold(int32_t threshold)
+{
+    (void)threshold;
+}
+
+extern "C" void* dlopen(const char* filename, int flags)
+{
+    using RealDlopen = void* (*)(const char*, int);
+    static RealDlopen realDlopen = reinterpret_cast<RealDlopen>(dlsym(RTLD_NEXT, "dlopen"));
+    if (realDlopen == nullptr) {
+        return nullptr;
+    }
+    if (filename != nullptr && std::strcmp(filename, "libperfmonitor.z.so") == 0) {
+        return realDlopen(nullptr, RTLD_NOW);
+    }
+    return realDlopen(filename, flags);
+}
 
 using namespace testing::ext;
 using namespace OHOS::HiviewDFX;

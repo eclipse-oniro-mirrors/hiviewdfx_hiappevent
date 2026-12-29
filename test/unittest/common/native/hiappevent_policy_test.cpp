@@ -12,6 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+ #include <cstring>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -28,6 +29,39 @@
 using namespace testing::ext;
 using namespace OHOS::HiviewDFX;
 using namespace OHOS::AbilityRuntime;
+
+extern "C" {
+void* __real_dlopen(const char* filename, int flags);
+void* __real_dlsym(void* handle, const char* symbol);
+}
+
+namespace {
+constexpr const char* PERF_MONITOR_LIB_NAME = "libperfmonitor.z.so";
+constexpr const char* SCROLL_JANK_THRESHOLD_SYM = "DFX_SetScrollJankThreshold";
+char g_perfMonitorMockHandle = 0;
+
+void MockSetScrollJankThreshold(int32_t threshold)
+{
+    OHOS::HiviewDFX::PerfMonitorAdapter::GetInstance().SetScrollJankThreshold(threshold);
+}
+}
+
+extern "C" void* __wrap_dlopen(const char* filename, int flags)
+{
+    if (filename != nullptr && std::strcmp(filename, PERF_MONITOR_LIB_NAME) == 0) {
+        return &g_perfMonitorMockHandle;
+    }
+    return __real_dlopen(filename, flags);
+}
+
+extern "C" void* __wrap_dlsym(void* handle, const char* symbol)
+{
+    if (handle == &g_perfMonitorMockHandle && symbol != nullptr &&
+        std::strcmp(symbol, SCROLL_JANK_THRESHOLD_SYM) == 0) {
+        return reinterpret_cast<void*>(&MockSetScrollJankThreshold);
+    }
+    return __real_dlsym(handle, symbol);
+}
 
 namespace OHOS {
 namespace {
