@@ -34,21 +34,21 @@ extern "C" {
 void* RealDlopen(const char* filename, int flags) asm("__real_dlopen");
 void* RealDlsym(void* handle, const char* symbol) asm("__real_dlsym");
 }
- 
+
 namespace {
 constexpr const char* PERF_MONITOR_LIB_NAME = "libperfmonitor.z.so";
 constexpr const char* SCROLL_JANK_THRESHOLD_SYM = "DFX_SetScrollJankThreshold";
 char g_perfMonitorMockHandle = 0;
 int32_t g_mockScrollJankThreshold = -1;
 int g_mockSetThresholdCallCount = 0;
- 
+
 void MockSetScrollJankThreshold(int32_t threshold)
 {
     g_mockScrollJankThreshold = threshold;
     ++g_mockSetThresholdCallCount;
 }
 }
- 
+
 extern "C" void* WrapDlopen(const char* filename, int flags) asm("__wrap_dlopen");
 extern "C" void* WrapDlopen(const char* filename, int flags)
 {
@@ -57,7 +57,7 @@ extern "C" void* WrapDlopen(const char* filename, int flags)
     }
     return RealDlopen(filename, flags);
 }
- 
+
 extern "C" void* WrapDlsym(void* handle, const char* symbol) asm("__wrap_dlsym");
 extern "C" void* WrapDlsym(void* handle, const char* symbol)
 {
