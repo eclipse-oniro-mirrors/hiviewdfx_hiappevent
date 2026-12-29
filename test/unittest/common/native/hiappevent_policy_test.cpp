@@ -12,6 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 #include <cstring>
 
 #include <gmock/gmock.h>
@@ -24,7 +25,6 @@
 #undef private
 #include "file_util.h"
 #include "hiappevent_base.h"
-#include "perf_monitor_adapter.h"
 
 using namespace testing::ext;
 using namespace OHOS::HiviewDFX;
@@ -34,18 +34,21 @@ extern "C" {
 void* RealDlopen(const char* filename, int flags) asm("__real_dlopen");
 void* RealDlsym(void* handle, const char* symbol) asm("__real_dlsym");
 }
-
+ 
 namespace {
 constexpr const char* PERF_MONITOR_LIB_NAME = "libperfmonitor.z.so";
 constexpr const char* SCROLL_JANK_THRESHOLD_SYM = "DFX_SetScrollJankThreshold";
 char g_perfMonitorMockHandle = 0;
-
+int32_t g_mockScrollJankThreshold = -1;
+int g_mockSetThresholdCallCount = 0;
+ 
 void MockSetScrollJankThreshold(int32_t threshold)
 {
-    OHOS::HiviewDFX::PerfMonitorAdapter::GetInstance().SetScrollJankThreshold(threshold);
+    g_mockScrollJankThreshold = threshold;
+    ++g_mockSetThresholdCallCount;
 }
 }
-
+ 
 extern "C" void* WrapDlopen(const char* filename, int flags) asm("__wrap_dlopen");
 extern "C" void* WrapDlopen(const char* filename, int flags)
 {
@@ -54,7 +57,7 @@ extern "C" void* WrapDlopen(const char* filename, int flags)
     }
     return RealDlopen(filename, flags);
 }
-
+ 
 extern "C" void* WrapDlsym(void* handle, const char* symbol) asm("__wrap_dlsym");
 extern "C" void* WrapDlsym(void* handle, const char* symbol)
 {
@@ -1033,17 +1036,22 @@ HWTEST_F(HiAppEventPolicyTest, HiAppEventPolicyTest021, TestSize.Level0)
  */
 HWTEST_F(HiAppEventPolicyTest, HiAppEventPolicyTest022, TestSize.Level0)
 {
+    g_mockScrollJankThreshold = -1;
+    g_mockSetThresholdCallCount = 0;
     int result = EventPolicyMgr::GetInstance().SetEventPolicy("scrollJankPolicy", {{"scrollJankThreshold", "50"}});
     EXPECT_EQ(result, ErrorCode::HIAPPEVENT_VERIFY_SUCCESSFUL);
-    EXPECT_EQ(PerfMonitorAdapter::GetInstance().GetScrollJankThreshold(), 50);
+    EXPECT_EQ(g_mockScrollJankThreshold, 50);
+    EXPECT_EQ(g_mockSetThresholdCallCount, 1);
  
     result = EventPolicyMgr::GetInstance().SetEventPolicy("scrollJankPolicy", {{"scroll_jank_threshold", "33"}});
     EXPECT_EQ(result, ErrorCode::HIAPPEVENT_VERIFY_SUCCESSFUL);
-    EXPECT_EQ(PerfMonitorAdapter::GetInstance().GetScrollJankThreshold(), 33);
+    EXPECT_EQ(g_mockScrollJankThreshold, 33);
+    EXPECT_EQ(g_mockSetThresholdCallCount, 2);
  
     result = EventPolicyMgr::GetInstance().SetEventPolicy("scrollJankPolicy", {{"scrollJankThreshold", "100"}});
     EXPECT_EQ(result, ErrorCode::HIAPPEVENT_VERIFY_SUCCESSFUL);
-    EXPECT_EQ(PerfMonitorAdapter::GetInstance().GetScrollJankThreshold(), 100);
+    EXPECT_EQ(g_mockScrollJankThreshold, 100);
+    EXPECT_EQ(g_mockSetThresholdCallCount, 3);
 }
  
 /**
@@ -1054,8 +1062,13 @@ HWTEST_F(HiAppEventPolicyTest, HiAppEventPolicyTest022, TestSize.Level0)
  */
 HWTEST_F(HiAppEventPolicyTest, HiAppEventPolicyTest023, TestSize.Level0)
 {
-    EventPolicyMgr::GetInstance().SetEventPolicy("scrollJankPolicy", {{"scrollJankThreshold", "100"}});
-    int result = EventPolicyMgr::GetInstance().SetEventPolicy("scrollJankPolicy", {{"scrollJankThreshold", "32"}});
+    g_mockScrollJankThreshold = -1;
+    g_mockSetThresholdCallCount = 0;
+    int result = EventPolicyMgr::GetInstance().SetEventPolicy("scrollJankPolicy", {{"scrollJankThreshold", "100"}});
+    EXPECT_EQ(result, ErrorCode::HIAPPEVENT_VERIFY_SUCCESSFUL);
+    EXPECT_EQ(g_mockScrollJankThreshold, 100);
+    EXPECT_EQ(g_mockSetThresholdCallCount, 1);
+    result = EventPolicyMgr::GetInstance().SetEventPolicy("scrollJankPolicy", {{"scrollJankThreshold", "32"}});
     EXPECT_EQ(result, ErrorCode::ERROR_INVALID_PARAM_VALUE);
     result = EventPolicyMgr::GetInstance().SetEventPolicy("scrollJankPolicy", {{"scrollJankThreshold", "0"}});
     EXPECT_EQ(result, ErrorCode::ERROR_INVALID_PARAM_VALUE);
@@ -1065,7 +1078,8 @@ HWTEST_F(HiAppEventPolicyTest, HiAppEventPolicyTest023, TestSize.Level0)
     EXPECT_EQ(result, ErrorCode::ERROR_INVALID_PARAM_VALUE);
     result = EventPolicyMgr::GetInstance().SetEventPolicy("scrollJankPolicy", {{"invalidKey", "50"}});
     EXPECT_EQ(result, ErrorCode::ERROR_INVALID_PARAM_VALUE);
-    EXPECT_EQ(PerfMonitorAdapter::GetInstance().GetScrollJankThreshold(), 100);
+    EXPECT_EQ(g_mockScrollJankThreshold, 100);
+    EXPECT_EQ(g_mockSetThresholdCallCount, 1);
 }
  
 /**
@@ -1079,25 +1093,5 @@ HWTEST_F(HiAppEventPolicyTest, HiAppEventPolicyTest024, TestSize.Level0)
     std::map<uint8_t, uint32_t> configMap = {{0, 0}};
     int result = EventPolicyMgr::GetInstance().SetEventPolicy("scrollJankPolicy", configMap);
     EXPECT_EQ(result, -1);
-}
- 
-/**
- * @tc.name: HiAppEventPolicyTest012_4
- * @tc.desc: test PerfMonitorAdapter stores the scroll jank threshold without range checking.
- * @tc.type: FUNC
- * @tc.require: issueI5NTOS
- */
-HWTEST_F(HiAppEventPolicyTest, HiAppEventPolicyTest025, TestSize.Level0)
-{
-    PerfMonitorAdapter::GetInstance().SetScrollJankThreshold(DEFAULT_SCROLL_JANK_THRESHOLD);
-    EXPECT_EQ(PerfMonitorAdapter::GetInstance().GetScrollJankThreshold(), DEFAULT_SCROLL_JANK_THRESHOLD);
-
-    PerfMonitorAdapter::GetInstance().SetScrollJankThreshold(33);
-    EXPECT_EQ(PerfMonitorAdapter::GetInstance().GetScrollJankThreshold(), 33);
-    PerfMonitorAdapter::GetInstance().SetScrollJankThreshold(33 - 1);
-    EXPECT_EQ(PerfMonitorAdapter::GetInstance().GetScrollJankThreshold(), 33 - 1);
-
-    PerfMonitorAdapter::GetInstance().SetScrollJankThreshold(0);
-    EXPECT_EQ(PerfMonitorAdapter::GetInstance().GetScrollJankThreshold(), 0);
 }
 }  // OHOS
