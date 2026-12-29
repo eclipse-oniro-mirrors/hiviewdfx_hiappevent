@@ -26,7 +26,8 @@ extern "C" __attribute__((visibility("default"))) void DFX_SetScrollJankThreshol
     (void)threshold;
 }
 
-extern "C" void* dlopen(const char* filename, int flags)
+extern "C" void* Dlopen(const char* filename, int flags) asm("dlopen");
+extern "C" void* Dlopen(const char* filename, int flags)
 {
     using RealDlopen = void* (*)(const char*, int);
     static RealDlopen realDlopen = reinterpret_cast<RealDlopen>(dlsym(RTLD_NEXT, "dlopen"));

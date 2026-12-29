@@ -12,7 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
- #include <cstring>
+#include <cstring>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -31,8 +31,8 @@ using namespace OHOS::HiviewDFX;
 using namespace OHOS::AbilityRuntime;
 
 extern "C" {
-void* __real_dlopen(const char* filename, int flags);
-void* __real_dlsym(void* handle, const char* symbol);
+void* RealDlopen(const char* filename, int flags) asm("__real_dlopen");
+void* RealDlsym(void* handle, const char* symbol) asm("__real_dlsym");
 }
 
 namespace {
@@ -46,21 +46,23 @@ void MockSetScrollJankThreshold(int32_t threshold)
 }
 }
 
-extern "C" void* __wrap_dlopen(const char* filename, int flags)
+extern "C" void* WrapDlopen(const char* filename, int flags) asm("__wrap_dlopen");
+extern "C" void* WrapDlopen(const char* filename, int flags)
 {
     if (filename != nullptr && std::strcmp(filename, PERF_MONITOR_LIB_NAME) == 0) {
         return &g_perfMonitorMockHandle;
     }
-    return __real_dlopen(filename, flags);
+    return RealDlopen(filename, flags);
 }
 
-extern "C" void* __wrap_dlsym(void* handle, const char* symbol)
+extern "C" void* WrapDlsym(void* handle, const char* symbol) asm("__wrap_dlsym");
+extern "C" void* WrapDlsym(void* handle, const char* symbol)
 {
     if (handle == &g_perfMonitorMockHandle && symbol != nullptr &&
         std::strcmp(symbol, SCROLL_JANK_THRESHOLD_SYM) == 0) {
         return reinterpret_cast<void*>(&MockSetScrollJankThreshold);
     }
-    return __real_dlsym(handle, symbol);
+    return RealDlsym(handle, symbol);
 }
 
 namespace OHOS {
