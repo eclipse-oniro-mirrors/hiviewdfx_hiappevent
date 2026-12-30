@@ -17,10 +17,10 @@
 #include <cerrno>
 #include <cstdint>
 #include <cstdlib>
+#include <dlfcn.h>
 #include <hilog/log.h>
  
 #include "hiappevent_base.h"
-#include "perf_monitor_adapter.h"
 #include "xcollie/watchdog.h"
  
 #undef LOG_DOMAIN
@@ -50,23 +50,62 @@ bool ChangeConfigToIntValue(const std::string& strValue, int& out)
     out = static_cast<int>(result);
     return true;
 }
+
+constexpr const char* PERF_MONITOR_LIB_NAME = "libperfmonitor.z.so";
+constexpr const char* SET_SCROLL_JANK_THRESHOLD_SYM = "DFX_SetScrollJankThreshold";
+
+using SetScrollJankThresholdFunc = void (*)(int32_t);
+
+SetScrollJankThresholdFunc GetSetScrollJankThresholdFunc()
+{
+    static SetScrollJankThresholdFunc func = []() -> SetScrollJankThresholdFunc {
+        void* handle = dlopen(PERF_MONITOR_LIB_NAME, RTLD_NOW | RTLD_LOCAL);
+        if (handle == nullptr) {
+            const char* err = dlerror();
+            HILOG_ERROR(LOG_CORE, "Failed to load %{public}s, error=%{public}s.",
+                PERF_MONITOR_LIB_NAME, err == nullptr ? "" : err);
+            return nullptr;
+        }
+        auto sym = reinterpret_cast<SetScrollJankThresholdFunc>(
+            dlsym(handle, SET_SCROLL_JANK_THRESHOLD_SYM));
+        if (sym == nullptr) {
+            HILOG_ERROR(LOG_CORE, "Failed to find symbol %{public}s in %{public}s.",
+                SET_SCROLL_JANK_THRESHOLD_SYM, PERF_MONITOR_LIB_NAME);
+            dlclose(handle);
+            return nullptr;
+        }
+        return sym;
+    }();
+    return func;
+}
 }
  
 int ScrollJankPolicy::SetEventPolicy(const std::map<std::string, std::string>& configMap)
 {
+    if (configMap.empty()) {
+        HILOG_WARN(LOG_CORE, "the scroll jank policy is empty.");
+        return ErrorCode::HIAPPEVENT_VERIFY_SUCCESSFUL;
+    }
+
     auto it = configMap.find("scrollJankThreshold");
     if (it == configMap.end()) {
         it = configMap.find("scroll_jank_threshold");
+        if (it == configMap.end()) {
+            HILOG_ERROR(LOG_CORE, "Set scroll jank config failed, scrollJankThreshold is not set.");
+            return ErrorCode::ERROR_INVALID_PARAM_VALUE;
+        }
     }
-    if (it == configMap.end()) {
-        HILOG_ERROR(LOG_CORE, "Set scroll jank config failed, scrollJankThreshold is not set.");
-        return ErrorCode::ERROR_INVALID_PARAM_VALUE;
-    }
+
     int threshold = 0;
     if (!ChangeConfigToIntValue(it->second, threshold)) {
         return ErrorCode::ERROR_INVALID_PARAM_VALUE;
     }
-    PerfMonitorAdapter::GetInstance().SetScrollJankThreshold(threshold);
+    auto setFunc = GetSetScrollJankThresholdFunc();
+    if (setFunc == nullptr) {
+        HILOG_ERROR(LOG_CORE, "Failed to set scroll jank threshold, perf monitor is unavailable.");
+        return ErrorCode::ERROR_UNKNOWN;
+    }
+    setFunc(threshold);
     Watchdog::GetInstance().SetScrollSampleInterval(threshold);
     HILOG_INFO(LOG_CORE, "Set scroll jank threshold success, threshold: %{public}d.", threshold);
     return ErrorCode::HIAPPEVENT_VERIFY_SUCCESSFUL;

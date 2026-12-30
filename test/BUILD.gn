@@ -327,6 +327,11 @@ ohos_unittest("HiAppEventPolicyTest") {
 
   configs = [ ":hiappevent_config_test" ]
 
+  ldflags = [
+    "-Wl,--wrap=dlopen",
+    "-Wl,--wrap=dlsym",
+  ]
+
   sources = [
     "unittest/common/native/hiappevent_policy_test.cpp",
     "$native_hiappevent_path/libhiappevent/hiappevent_config.cpp",
@@ -357,7 +362,6 @@ ohos_unittest("HiAppEventPolicyTest") {
     "hicollie:libhicollie",
     "hilog:libhilog",
     "hilog:libsandboxlog",
-    "hiview:libperfmonitor",
     "icu:shared_icuuc",
     "ipc:ipc_core",
     "samgr:samgr_proxy",
