@@ -165,6 +165,14 @@ bool IsValidFilters(const napi_env env, const napi_value filters, int& errCode)
     size_t len = NapiUtil::GetArrayLength(env, filters);
     for (size_t i = 0; i < len; i++) {
         napi_value filter = NapiUtil::GetElement(env, filters, i);
+        if (filter == nullptr) {
+            HILOG_ERROR(LOG_CORE, "failed to get filter element.");
+            NapiUtil::ThrowError(env, NapiError::ERR_PARAM,
+                NapiUtil::CreatePropertyTypeErrMsg(0, std::string(FILTERS_PROPERTY) + "[" +
+                std::to_string(i) + "]", "AppEventFilter", "unknown"));
+            errCode = NapiError::ERR_PARAM;
+            return false;
+        }
         if (!IsValidFilter(env, filter, i, errCode)) {
             return false;
         }
@@ -279,6 +287,9 @@ void GetFilters(const napi_env env, const napi_value watcher, std::vector<AppEve
     size_t len = NapiUtil::GetArrayLength(env, filtersValue);
     for (size_t i = 0; i < len; i++) {
         napi_value filterValue = NapiUtil::GetElement(env, filtersValue, i);
+        if (filterValue == nullptr) {
+            continue;
+        }
         std::string domain = NapiUtil::GetString(env, NapiUtil::GetProperty(env, filterValue, FILTERS_DOMAIN_PROP));
         napi_value namesValue = NapiUtil::GetProperty(env, filterValue, FILTERS_NAMES_PROP);
         std::unordered_set<std::string> names;

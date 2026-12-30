@@ -31,6 +31,66 @@ constexpr size_t CALLBACK_PARAM_NUM = 1;
 struct EnvCleanupArg {
     std::shared_ptr<NapiExternalLogMgr> logMgr;
 };
+
+napi_value CreateContainerObj(napi_env env, const std::vector<ExternalLogWrapperInfo>& logInfos)
+{
+    napi_value containerConstructor = NapiUtil::GetReferenceValue(env,
+        NapiExternalLogContainer::constructor_);
+    if (containerConstructor == nullptr) {
+        HILOG_ERROR(LOG_CORE, "container constructor is nullptr when OnCapacityReached.");
+        return nullptr;
+    }
+    napi_value containerObj = nullptr;
+    if (napi_new_instance(env, containerConstructor, 0, nullptr, &containerObj) != napi_ok
+        || containerObj == nullptr) {
+        HILOG_ERROR(LOG_CORE, "failed to create container when OnCapacityReached.");
+        return nullptr;
+    }
+    auto container = std::make_unique<NapiExternalLogContainer>(logInfos);
+    napi_status status = napi_wrap(env, containerObj, container.get(),
+        [](napi_env env, void* data, void* hint) {
+            delete static_cast<NapiExternalLogContainer*>(data);
+        },
+        nullptr, nullptr);
+    if (status != napi_ok) {
+        HILOG_ERROR(LOG_CORE, "failed to wrap container when OnCapacityReached.");
+        return nullptr;
+    }
+    container.release();
+    return containerObj;
+}
+
+void NotifyCapacityReached(const std::shared_ptr<OnCapacityReachedContext>& context,
+    const std::vector<ExternalLogWrapperInfo>& logInfos)
+{
+    napi_env env = context->env;
+    if (env == nullptr) {
+        HILOG_ERROR(LOG_CORE, "env is nullptr when OnCapacityReached.");
+        return;
+    }
+    napi_handle_scope scope = nullptr;
+    if (napi_open_handle_scope(env, &scope) != napi_ok || scope == nullptr) {
+        HILOG_ERROR(LOG_CORE, "failed to open handle scope when OnCapacityReached.");
+        return;
+    }
+
+    napi_value callback = NapiUtil::GetReferenceValue(env, context->onCapacityReached);
+    if (callback == nullptr) {
+        HILOG_ERROR(LOG_CORE, "callback is nullptr when OnCapacityReached.");
+        napi_close_handle_scope(env, scope);
+        return;
+    }
+
+    napi_value containerObj = CreateContainerObj(env, logInfos);
+    if (containerObj == nullptr) {
+        napi_close_handle_scope(env, scope);
+        return;
+    }
+    napi_value argv[CALLBACK_PARAM_NUM] = { containerObj };
+    napi_value ret = nullptr;
+    napi_call_function(env, nullptr, callback, CALLBACK_PARAM_NUM, argv, &ret);
+    napi_close_handle_scope(env, scope);
+}
 }
 
 OnCapacityReachedContext::~OnCapacityReachedContext()
@@ -147,47 +207,7 @@ void NapiExternalLogMgr::OnCapacityReached(const std::vector<ExternalLogWrapperI
     }
 
     auto work = [logInfos, context = context_]() {
-        napi_env env = context->env;
-        if (env == nullptr) {
-            HILOG_ERROR(LOG_CORE, "env is nullptr when OnCapacityReached.");
-            return;
-        }
-        napi_handle_scope scope = nullptr;
-        if (napi_open_handle_scope(env, &scope) != napi_ok || scope == nullptr) {
-            HILOG_ERROR(LOG_CORE, "failed to open handle scope when OnCapacityReached.");
-            return;
-        }
-
-        // Create container JS object
-        napi_value containerConstructor = NapiUtil::GetReferenceValue(env,
-            NapiExternalLogContainer::constructor_);
-        if (containerConstructor == nullptr) {
-            napi_close_handle_scope(env, scope);
-            return;
-        }
-        napi_value containerObj = nullptr;
-        if (napi_new_instance(env, containerConstructor, 0, nullptr, &containerObj) != napi_ok
-            || containerObj == nullptr) {
-            napi_close_handle_scope(env, scope);
-            return;
-        }
-        auto container = std::make_unique<NapiExternalLogContainer>(logInfos);
-        napi_status status = napi_wrap(env, containerObj, container.get(),
-            [](napi_env env, void* data, void* hint) {
-                delete static_cast<NapiExternalLogContainer*>(data);
-            },
-            nullptr, nullptr);
-        if (status == napi_ok) {
-            container.release();
-        }
-
-        // Call onCapacityReached(container)
-        napi_value callback = NapiUtil::GetReferenceValue(env, context->onCapacityReached);
-        napi_value argv[CALLBACK_PARAM_NUM] = { containerObj };
-        napi_value ret = nullptr;
-        napi_call_function(env, nullptr, callback, CALLBACK_PARAM_NUM, argv, &ret);
-
-        napi_close_handle_scope(env, scope);
+        NotifyCapacityReached(context, logInfos);
     };
     if (napi_send_event(context_->env, work, napi_eprio_high) != napi_ok) {
         HILOG_ERROR(LOG_CORE, "failed to send event when OnCapacityReached");
