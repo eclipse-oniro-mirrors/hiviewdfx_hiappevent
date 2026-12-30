@@ -40,7 +40,6 @@ public:
     int RemoveWatcher();
 private:
     std::shared_ptr<NdkAppEventWatcher> watcher_;
-    std::mutex proxyMutex_;
 };
 
 } // namespace HiviewDFX
